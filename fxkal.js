@@ -128,6 +128,11 @@
     const pill = t ? `<span class="fx-pill am">${AB[t][1] === 'Typ?' ? 'Saknar typ' : AB[t][1]}</span>` : v.bas > 0 ? `<span class="fx-pill ${v.salt >= v.bas ? 'ok' : 'ac'}">${v.salt >= v.bas ? 'Klart' : Math.round(pct) + ' %'}</span>` : '';
     el.innerHTML = `<div class="fx-panel fk-panel"><div class="fx-grab"></div>
       <div class="fk-dh"><div><b>${DAG[d.getDay()]} ${d.getDate()} ${MAN[d.getMonth()]}</b><small>${uiEsc(info)}</small></div>${pill}</div>
+      ${t && window.fkUnderlag && fkUnderlag(k) ? (() => { const u = fkUnderlag(k); return `<div class="fk-fkb">
+        <div><span>Skulle jobba</span><b>${u.uppskattad ? 'ca ' : ''}${fkTid(u.plan)}</b>${u.uppskattad ? '<small>schemat saknas</small>' : ''}</div>
+        <div><span>Borta</span><b>${fkTid(u.borta)}</b><small>${u.uppskattad ? 'ca ' : ''}${Math.round(u.andel)} % av dagen</small></div>
+        <div class="fkn"><span>${u.fkTyp ? 'Sök hos FK' : 'Andel'}</span><b>${u.fkTyp ? (u.fk ? u.fk + ' %' : 'ingen') : Math.round(u.andel) + ' %'}</b>${u.fkTyp && !u.fk ? '<small>under 25 %</small>' : ''}</div>
+      </div>`; })() : ''}
       <div class="fk-amt"><b>${kr(v.salt)}</b><em>kr</em></div>
       ${v.bas > 0 ? `<div class="fx-track fk-tr"><i class="fx-fill${v.salt >= v.bas ? ' ok' : ''}" style="width:${pct}%"></i></div>` : ''}
       <div class="fk-acts">

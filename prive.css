@@ -265,3 +265,38 @@ html[data-ck] body #focus-mode .fm-arc.ar-gron, html[data-ck] body #focus-mode .
 html[data-ck] body #focus-mode .fm-arc.ar-guld { stroke: #f0d595 !important; filter: drop-shadow(0 0 10px rgba(240,213,149,.5)) !important; animation: none !important; }
 html[data-ck] body #focus-mode .fm-gauge { filter: none !important; }
 html[data-ck] body #focus-mode .fm-gauge::before, html[data-ck] body #focus-mode .fm-gauge::after, html[data-ck] body #focus-mode .fm-stage::before, html[data-ck] body #focus-mode .fm-stage::after { display: none !important; }
+
+/* v203 underlag till Försäkringskassan */
+.fk-fkb { display: grid; grid-template-columns: repeat(3, 1fr); margin: 12px 0 4px; border-top: 1px solid var(--pv-hair); border-bottom: 1px solid var(--pv-hair); }
+.fk-fkb > div { padding: 10px 0; min-width: 0; } .fk-fkb > div + div { padding-left: 12px; border-left: 1px solid var(--pv-hair); }
+.fk-fkb span { display: block; font: 500 10px var(--f-ui); letter-spacing: .12em; text-transform: uppercase; color: var(--pv-mu); }
+.fk-fkb b { display: block; font: 400 19px/1.2 var(--f-ui); letter-spacing: -.03em; color: var(--pv-tx); margin-top: 3px; white-space: nowrap; }
+.fk-fkb .fkn b { color: var(--pv-gold); font-weight: 500; }
+.fk-fkb small { display: block; font: 400 11px var(--f-ui); color: var(--pv-mu); margin-top: 1px; }
+html[data-ck] body .fp-fk { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 12px 14px; border-radius: 18px;
+  background: var(--pv-glas); border: 1px solid var(--pv-glk); box-shadow: var(--pv-sh); color: var(--pv-tx); text-align: left; margin-bottom: 10px; }
+.fp-fk .l { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.fp-fk .l > .material-symbols-rounded { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--pv-hair); display: grid; place-items: center; font-size: 17px !important; color: var(--pv-gold); flex: none; }
+.fp-fk b { display: block; font: 500 14px var(--f-ui); } .fp-fk small { display: block; font: 400 11.5px var(--f-ui); color: var(--pv-mu); margin-top: 1px; }
+.fp-fk > .material-symbols-rounded { color: var(--pv-mu); font-size: 20px !important; }
+.fku { display: flex; flex-direction: column; max-height: 88dvh; }
+.fku-hd { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; padding: 4px 0 10px; }
+.fku-hd b { display: block; font: 500 20px var(--f-ui); letter-spacing: -.03em; } .fku-hd small { display: block; font: 400 12px var(--f-ui); color: var(--pv-mu); margin-top: 2px; }
+html[data-ck] body .fku-x { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--pv-hair) !important; display: grid !important; place-items: center; flex: none; }
+.fku-lista { overflow-y: auto; min-height: 0; flex: 1; scrollbar-width: none; }
+.fku-t { font: 600 10.5px var(--f-ui); letter-spacing: .14em; text-transform: uppercase; color: var(--pv-mu); margin: 12px 4px 6px; }
+.fku-grp { background: var(--pv-glas); border: 1px solid var(--pv-glk); border-radius: 16px; overflow: hidden; }
+.fku-r { display: grid; grid-template-columns: 82px 1fr auto; align-items: center; gap: 8px; padding: 10px 14px; font: 400 13px var(--f-ui); color: var(--pv-tx); font-variant-numeric: tabular-nums; }
+.fku-r + .fku-r { border-top: 1px solid var(--pv-hair); }
+.fku-r .d { color: var(--pv-mu); } .fku-r b { font-weight: 500; color: var(--pv-gold); } .fku-r b.noll { color: var(--pv-mu); }
+.fku-not { font: 400 11.5px var(--f-ui); color: var(--pv-mu); margin: 8px 4px 0; }
+html[data-ck] body .fku-kopiera { display: flex !important; align-items: center; justify-content: center; gap: 6px; height: 48px; margin-top: 14px; border-radius: 99px;
+  background: linear-gradient(160deg, var(--pv-gold2), var(--pv-gold)) !important; color: var(--pv-on-gold) !important; font: 500 14.5px var(--f-ui); flex: none; }
+
+.fku-r { grid-template-columns: 78px 1fr auto !important; }
+.fku-r .h b { display: block; font: 500 13.5px var(--f-ui); color: var(--pv-tx); }
+.fku-r .h small { display: block; font: 400 11.5px var(--f-ui); color: var(--pv-mu); margin-top: 1px; }
+.fku-r b.p { font: 500 15px var(--f-ui); color: var(--pv-gold); } .fku-r b.p.noll { color: var(--pv-mu); }
+html[data-ck] body .fp-tile.f-fk { background: var(--pv-glas) !important; border: 1px solid color-mix(in srgb, var(--pv-gold) 40%, transparent) !important; text-align: left; }
+html[data-ck] body .fp-tile.f-fk b, html[data-ck] body .fp-tile.f-fk .material-symbols-rounded { color: var(--pv-gold) !important; }
+html[data-ck] body .fp-tile.f-fk small { font: 400 10.5px var(--f-ui); color: var(--pv-mu); }

@@ -787,6 +787,7 @@ async function loadAllData() {
             }
         }
 
+        try { Object.keys(db.d).forEach(k => { if (db.q[k]) fkUnderlag(k); }); } catch(e){}
         try { if(!savedBudgets || Object.keys(savedBudgets).length === 0) savedBudgets = JSON.parse(localStorage.getItem('sf_budgets')) || {}; } catch(e){}
         try { if(!savedNotes || savedNotes.length === 0) savedNotes = JSON.parse(localStorage.getItem('sf_notes')) || []; } catch(e){}
         for (let k in db.d) {
@@ -2847,6 +2848,54 @@ function getMonthAbsenceBreakdown(y, m){
 //  0 – schemat är känt för dagen och där fanns inget pass (ledig dag)
 //  ~0,7 – dagen ligger i ett heldagsblock i Quinyx där passen inte längre syns;
 //        då används hur många pass per dag du brukar ha (senaste åtta veckorna).
+// ============================================================
+//  UNDERLAG TILL FÖRSÄKRINGSKASSAN
+//  Samma regel som appen alltid räknat med: andelen av dagens arbetstid
+//  du var borta avgör nivån, avrundat NEDÅT till närmaste 25/50/75/100 %
+//  (FK ersätter bara den del du faktiskt var borta, så man får inte runda uppåt).
+//  Under 25 % ger ingen ersättning.
+//  Skulle jobba: Quinyx delar ett pass i arbetad del + ledig del, så
+//  skulle jobba = arbetat + borta. Har du själv skrivit in timmar på ett
+//  pass som Quinyx inte delat är passet (work_h) hela den planerade tiden.
+//  Heldag: hela passet borta. Saknas schemat räknas snittet för veckodagen.
+// ============================================================
+function fkNiva(andel){ return andel >= 100 ? 100 : andel >= 75 ? 75 : andel >= 50 ? 50 : andel >= 25 ? 25 : 0; }
+// Schemat finns bara kvar för en period. Planerade timmar för frånvarodagar sparas därför
+// i lönens cfg-rad (molnet) medan schemat finns, så att underlaget är exakt även senare.
+let fkSparTimer = null;
+function fkMinns(k, plan){
+    if (typeof lonCfg === 'undefined' || !lonCfg) return;
+    const m = lonCfg.fkPlan = lonCfg.fkPlan || {}, v = Math.round(plan * 100) / 100;
+    if (m[k] === v) return;
+    m[k] = v; clearTimeout(fkSparTimer); fkSparTimer = setTimeout(() => { try { lonSaveCfg(); } catch(e){} }, 1500);
+}
+function fkUnderlag(k){
+    const o = db.d[k] || {}, q = db.q[k] || {};
+    if (!o.abs || o.abs === 'Ledig' || o.abs === 'Åtgärd krävs') return null;
+    const hel = isWholeDayAbsence(k);
+    const harSchema = q.work_h > 0 || q.ledig_h > 0;
+    const sparad = (typeof lonCfg !== 'undefined' && lonCfg && lonCfg.fkPlan) ? lonCfg.fkPlan[k] : null;
+    let plan, borta, uppskattad = false;
+    if (hel) {
+        plan = harSchema ? (q.work_h || 0) + (q.ledig_h || 0) : (sparad || dayHours(k));
+        uppskattad = !harSchema && !sparad;
+        borta = plan;
+    } else {
+        borta = +o.abs_hours || +q.ledig_h || 0;
+        if (harSchema) plan = q.ledig_h > 0 ? (q.work_h || 0) + q.ledig_h : q.work_h;
+        else if (sparad) plan = sparad;
+        else { plan = dayHours(k); uppskattad = true; }
+        if (borta > plan) plan = borta;
+    }
+    if (harSchema) fkMinns(k, plan);
+    const andel = plan > 0 ? Math.min(100, borta / plan * 100) : 100;
+    // Uppskattad arbetstid: lita på nivån som räknades ut när schemat fanns
+    const fk = hel ? 100 : (uppskattad && o.fk_perc != null ? +o.fk_perc : fkNiva(andel));
+    const fkTyp = /^(VAB|Föräldraledig)/.test(o.abs);
+    return { k, typ: o.abs, hel, plan, borta, andel, fk, fkTyp, uppskattad };
+}
+function fkTid(h){ const m = Math.round((+h || 0) * 60), t = Math.floor(m / 60), r = m % 60; return r ? (t ? `${t} h ${r} min` : `${r} min`) : `${t} h`; }
+window.fkUnderlag = fkUnderlag; window.fkTid = fkTid; window.fkNiva = fkNiva;
 function harPass(k){
     const q = db.q[k];
     return !!(q && (q.start || q.work_h > 0 || q.ledig_h > 0)) || !!schedMemory[k];

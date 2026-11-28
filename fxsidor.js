@@ -80,6 +80,7 @@
       cal += `<button class="${t ? 'f-' + t.c : ''}${idag ? ' idag' : ''}${o.abs === 'Ledig' ? ' ledig' : ''}" style="animation-delay:${d * 12}ms" onclick="fkDag('${k}')">${t ? ic(t.i) : ''}<b>${d}</b></button>`;
     }
     const tiles = Object.keys(sum).map(c => `<div class="fp-tile f-${c}">${ic(TYP[c].i)}<span>${TYP[c].n}</span><b>${sum[c]}</b></div>`).join('')
+      + (fkDagar(cy, cm).length ? `<button class="fp-tile f-fk" onclick="fkVisa(${cy},${cm})">${ic('description')}<span>FK-underlag</span><b>${fkDagar(cy, cm).length}</b><small>Tryck för timmar och %</small></button>` : '')
       + (atgN ? `<button class="fp-tile f-atg" onclick="fvStart(${JSON.stringify(atgDagar).replace(/"/g, '&quot;')})">${ic('error')}<span>Saknar typ</span><b>${atgN}</b><small>Tryck för att välja</small></button>` : '');
     pane.innerHTML = `<div class="fp">
       <section class="fp-hero"><div><span>Borta i ${UI_MAN[cm - 1]}</span><b>${tot} ${tot === 1 ? 'dag' : 'dagar'}</b><small>${egenMal ? `överenskommen nivå: ${egen.pct} % från ${mal.toLocaleString('sv-SE')} kr` : bl.ratio > 0 ? `bonusmålet sänks ${Math.round(bl.ratio * 100)} %${bl.manuell ? ' (eget val)' : ''} till ${mal.toLocaleString('sv-SE')} kr` : 'påverkar inte bonusmålet'}</small></div>
@@ -89,6 +90,38 @@
       <button class="fp-add" onclick="fvStart()">${ic('add')}Lägg in frånvaro</button>
     </div>`;
     pane.classList.remove('kompakt'); if (pane.scrollHeight > pane.clientHeight + 1) pane.classList.add('kompakt');
+  };
+
+  // ---------- underlag till Försäkringskassan ----------
+  function fkDagar(cy, cm) {
+    const ut = [], dim = new Date(cy, cm, 0).getDate();
+    for (let d = 1; d <= dim; d++) { const u = window.fkUnderlag ? fkUnderlag(`${cy}-${cm}-${d}`) : null; if (u && u.fkTyp) ut.push(Object.assign(u, { d })); }
+    return ut;
+  }
+  window.fkVisa = function (cy, cm) {
+    const rader = fkDagar(cy, cm), grp = {};
+    rader.forEach(u => { (grp[u.typ] = grp[u.typ] || []).push(u); });
+    const DG = ['sön', 'mån', 'tis', 'ons', 'tor', 'fre', 'lör'];
+    const datum = u => `${DG[new Date(cy, cm - 1, u.d).getDay()]} ${u.d} ${UI_MAN[cm - 1].slice(0, 3)}`;
+    const text = [`Underlag Försäkringskassan, ${UI_MAN[cm - 1]} ${cy}`, ''].concat(...Object.keys(grp).map(t => [t + ':'].concat(grp[t].map(u =>
+      `  ${datum(u)}: skulle jobba ${u.uppskattad ? 'ca ' : ''}${fkTid(u.plan)}, borta ${fkTid(u.borta)}, sök ${u.fk ? u.fk + ' %' : 'ingen ersättning (under 25 %)'}`), ['']))).join('\n').trim();
+    let el = $('fk-underlag');
+    if (!el) { el = document.createElement('div'); el.id = 'fk-underlag'; el.className = 'fx-sheet'; document.body.appendChild(el); }
+    el.innerHTML = `<div class="fx-panel fku"><div class="fx-grab"></div>
+      <div class="fku-hd"><div><b>Försäkringskassan</b><small>${UI_MAN[cm - 1]} ${cy} · andel av arbetsdagen, avrundat nedåt</small></div><button class="fku-x" data-a="x" aria-label="Stäng">${ic('close')}</button></div>
+      <div class="fku-lista">${Object.keys(grp).map(t => `<p class="fku-t">${uiEsc(t)} · ${grp[t].length} ${grp[t].length === 1 ? 'dag' : 'dagar'}</p><div class="fku-grp">${grp[t].map(u =>
+        `<div class="fku-r"><span class="d">${datum(u)}</span><span class="h"><b>${u.hel ? 'Heldag' : 'Borta ' + fkTid(u.borta)}</b><small>${u.hel ? fkTid(u.plan) : 'av ' + (u.uppskattad ? 'ca ' : '') + fkTid(u.plan)}${u.uppskattad ? ' *' : ''}</small></span><b class="p${u.fk ? '' : ' noll'}">${u.fk ? u.fk + ' %' : '—'}</b></div>`).join('')}</div>`).join('')}
+      ${rader.some(u => u.uppskattad) ? '<p class="fku-not">* Schemat finns inte kvar för dagen. Arbetstiden är snittet för veckodagen, men nivån är den appen räknade ut när schemat fanns.</p>' : ''}
+      </div>
+      <button class="fku-kopiera" data-a="kopiera">${ic('content_copy')}Kopiera som text</button></div>`;
+    el.onclick = e => {
+      if (e.target === el) return el.classList.remove('open');
+      const b = e.target.closest('[data-a]'); if (!b) return;
+      if (b.dataset.a === 'x') el.classList.remove('open');
+      if (b.dataset.a === 'kopiera') { const klar = () => { try { showToast('✓', 'Kopierat', 1600); } catch (x) {} };
+        if (navigator.clipboard) navigator.clipboard.writeText(text).then(klar, () => {}); else { const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); klar(); } catch (x) {} t.remove(); } }
+    };
+    requestAnimationFrame(() => el.classList.add('open'));
   };
 
   // flödet: allt på en skärm

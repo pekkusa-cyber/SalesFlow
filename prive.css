@@ -300,3 +300,10 @@ html[data-ck] body .fku-kopiera { display: flex !important; align-items: center;
 html[data-ck] body .fp-tile.f-fk { background: var(--pv-glas) !important; border: 1px solid color-mix(in srgb, var(--pv-gold) 40%, transparent) !important; text-align: left; }
 html[data-ck] body .fp-tile.f-fk b, html[data-ck] body .fp-tile.f-fk .material-symbols-rounded { color: var(--pv-gold) !important; }
 html[data-ck] body .fp-tile.f-fk small { font: 400 10.5px var(--f-ui); color: var(--pv-mu); }
+
+/* FK-raden i dagsrutan: alla tre värden ska rymmas, lång text bryts i stället för att sticka ut */
+.fk-fkb { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.fk-fkb > div { overflow: hidden; }
+.fk-fkb b { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fk-fkb span { font-size: 9.5px; letter-spacing: .1em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fk-fkb small { white-space: normal; line-height: 1.25; }

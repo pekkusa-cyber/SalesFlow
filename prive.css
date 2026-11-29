@@ -382,3 +382,17 @@ html[data-ck] body .kk-reset { display: block; width: 100%; margin-top: 14px; pa
 .kk-f { display: flex; flex-direction: column; gap: 3px; min-width: 0; } .kk-f.d { grid-column: 1 / -1; }
 .kk-f span { font: 500 11px var(--f-ui); color: var(--pv-mu); letter-spacing: .06em; }
 html[data-ck] body .kk-nyrad input { width: 100%; text-align: left !important; flex: none; padding: 0 12px !important; }
+
+/* v209 Lön-sidan ska rymmas utan scroll: tätare rader och tre kompakta knappar i stället för tre rader */
+html[data-ck] body .lon-result-card .lon-net-val { font-size: clamp(40px, 6.4vh, 52px) !important; }
+html[data-ck] body .lon-result-card .lon-rrow { padding-top: 7px !important; padding-bottom: 7px !important; font-size: 13.5px !important; }
+html[data-ck] body .lon-result-card .lon-rrow small { font-size: 10.5px !important; line-height: 1.25; }
+html[data-ck] body .lon-result-card .lon-tier-goal { padding: 7px 12px !important; margin: 2px 0 !important; font-size: 12px !important; }
+html[data-ck] body .lon-result-card .ck-stack { margin: 8px 0 6px !important; }
+html[data-ck] body .lon-under { display: grid !important; grid-template-columns: repeat(3, 1fr); margin-top: 10px !important; }
+html[data-ck] body .lon-under .sa-li { flex-direction: column; justify-content: center; align-items: center; gap: 5px; min-height: 62px !important; padding: 8px 4px !important; text-align: center; }
+html[data-ck] body .lon-under .sa-li + .sa-li::before { top: 12px; bottom: 12px; left: 0; right: auto; width: 1px; height: auto; }
+html[data-ck] body .lon-under .sa-t { flex: none; align-items: center; font: 550 12.5px/1.2 var(--f-ui); }
+html[data-ck] body .lon-under .sa-t small, html[data-ck] body .lon-under .sa-chev { display: none !important; }
+html[data-ck] body .lon-under .sa-ic { width: 28px; height: 28px; }
+html[data-ck] body #sheet-lon .lon-sheet-content { padding-top: 0 !important; padding-bottom: 12px !important; gap: 6px !important; }

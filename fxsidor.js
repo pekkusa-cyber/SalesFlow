@@ -89,8 +89,18 @@
       ${tiles ? `<section class="fp-tiles">${tiles}</section>` : `<p class="fp-tom">Ingen frånvaro i ${UI_MAN[cm - 1]}. Tryck på en dag för att lägga in.</p>`}
       <button class="fp-add" onclick="fvStart()">${ic('add')}Lägg in frånvaro</button>
     </div>`;
-    pane.classList.remove('kompakt'); if (pane.scrollHeight > pane.clientHeight + 1) pane.classList.add('kompakt');
+    fpPassa(); requestAnimationFrame(fpPassa); setTimeout(fpPassa, 400);
   };
+  // Frånvaro ska rymmas utan scroll: tätare steg för steg tills allt får plats
+  function fpPassa() {
+    const pane = $('pane-absence'); if (!pane || !pane.clientHeight) return;
+    pane.classList.remove('kompakt', 'kompakt2');
+    const fp = pane.querySelector('.fp');
+    const over = () => pane.scrollHeight > pane.clientHeight + 1 || (fp && fp.scrollHeight > fp.clientHeight + 1);
+    if (over()) pane.classList.add('kompakt');
+    if (over()) pane.classList.add('kompakt2');
+  }
+  window.addEventListener('resize', () => { clearTimeout(fpPassa.t); fpPassa.t = setTimeout(fpPassa, 150); });
 
   // ---------- underlag till Försäkringskassan ----------
   function fkDagar(cy, cm) {

@@ -2922,12 +2922,6 @@ function getMonthAbsenceBreakdown(y, m){
     }
     return { items, wholeDays: Math.round(wholeDays), hours: Math.round(hours*100)/100 };
 }
-// Arbetsgivaren drar bara för dagar du hade PASS (verifierat mot oktober 2026:
-// 7 dagar dragna, inte 9 kalenderdagar). En frånvarodag väger därför:
-//  1 – dagen hade ett pass i schemat (eller ett pass som ersatts av frånvaro med tid)
-//  0 – schemat är känt för dagen och där fanns inget pass (ledig dag)
-//  ~0,7 – dagen ligger i ett heldagsblock i Quinyx där passen inte längre syns;
-//        då används hur många pass per dag du brukar ha (senaste åtta veckorna).
 // ============================================================
 //  UNDERLAG TILL FÖRSÄKRINGSKASSAN
 //  Samma regel som appen alltid räknat med: andelen av dagens arbetstid
@@ -2976,6 +2970,12 @@ function fkUnderlag(k){
 }
 function fkTid(h){ const m = Math.round((+h || 0) * 60), t = Math.floor(m / 60), r = m % 60; return r ? (t ? `${t} h ${r} min` : `${r} min`) : `${t} h`; }
 window.fkUnderlag = fkUnderlag; window.fkTid = fkTid; window.fkNiva = fkNiva;
+// Arbetsgivaren drar bara för dagar du hade PASS (verifierat mot oktober 2026:
+// 7 dagar dragna, inte 9 kalenderdagar). En frånvarodag väger därför:
+//  1 – dagen hade ett pass i schemat (eller ett pass som ersatts av frånvaro med tid)
+//  0 – schemat är känt för dagen och där fanns inget pass (ledig dag)
+//  ~0,7 – dagen ligger i ett heldagsblock i Quinyx där passen inte längre syns;
+//        då används hur många pass per dag du brukar ha (senaste åtta veckorna).
 function harPass(k){
     const q = db.q[k];
     return !!(q && (q.start || q.work_h > 0 || q.ledig_h > 0)) || !!schedMemory[k];
@@ -3605,8 +3605,14 @@ function lonRecalc(){
     const reliefInfo = lonAdjustedTiers(lonViewDate.getFullYear(), lonViewDate.getMonth()+1);
     if (avEl){
         let t = sales>0 ? ` ${pct}% av ${lonKr(sales)}` : ''; if((lonAvdrag||0)>0) t += ` − ${lonAvdrag}%`; if (reliefInfo.ratio>0) t += ` · trösklar lättade ${Math.round(reliefInfo.ratio*100)}% · ` + (reliefInfo.manuell ? 'eget val' : reliefInfo.regel === 'vecka' ? `${reliefInfo.veckor} ${reliefInfo.veckor === 1 ? 'vecka' : 'veckor'} ledig` : `${reliefInfo.dagar} av ${reliefInfo.dim} dagar`);
-        if (fromFacit && appBonus > 0 && Math.abs(bonusOut - Math.round(appBonus)) > 100) t = ` utbetalt · rätt enligt appen ${lonKr(Math.round(appBonus))}`;
-        else if (fromFacit) t = ' enligt lönespecen';
+        if (fromFacit) {
+            // Specen kan betala ut bonus från månaden före. Jämför månadens egen del med appen.
+            const egen = facit && facit.bonus_manad != null ? Math.round(+facit.bonus_manad) : bonusOut;
+            const tidigare = facit && facit.bonus_manad != null ? Math.round(+facit.bonus - +facit.bonus_manad) : 0;
+            if (appBonus > 0 && Math.abs(egen - Math.round(appBonus)) > 100) t = ` utbetalt · rätt enligt appen ${lonKr(Math.round(appBonus))}`;
+            else t = ' enligt lönespecen';
+            if (tidigare > 50) t += ` · varav ${lonKr(tidigare)} för månaden före`;
+        }
         avEl.innerText = t;
     }
     // nästa nivå är bara intressant medan månaden pågår
@@ -3693,13 +3699,14 @@ function lonRenderTiers(){
 }
 function lonRenderTierList(containerId, tiers, month){
     const c = document.getElementById(containerId); if(!c) return; c.innerHTML='';
+    if (tiers.length) { const h = document.createElement('div'); h.className = 'lon-tier-row lon-tier-hd'; h.innerHTML = '<span>Från kr</span><span>Till kr</span><span>%</span><span></span>'; c.appendChild(h); }
     tiers.forEach((t,i)=>{
         const row = document.createElement('div'); row.className='lon-tier-row';
         const editFn = month==null ? `lonTierEdit(${i},'%F%',this.value)` : `lonMonthTierEdit(${month},${i},'%F%',this.value)`;
         row.innerHTML = `<input type="tel" inputmode="numeric" class="md-input" value="${t.min}" placeholder="från" onchange="${editFn.replace('%F%','min')}">
-            <input type="tel" inputmode="numeric" class="md-input" value="${t.max==null?'':t.max}" placeholder="till (tomt=∞)" onchange="${editFn.replace('%F%','max')}">
+            <input type="tel" inputmode="numeric" class="md-input" value="${t.max==null?'':t.max}" placeholder="∞" onchange="${editFn.replace('%F%','max')}">
             <input type="tel" inputmode="decimal" class="md-input" value="${t.pct}" placeholder="%" onchange="${editFn.replace('%F%','pct')}">
-            <button class="lon-del-btn" onclick="${month==null ? `lonTierDel(${i})` : `lonMonthTierDel(${month},${i})`}">✕</button>`;
+            <button class="lon-del-btn" aria-label="Ta bort spannet" onclick="${month==null ? `lonTierDel(${i})` : `lonMonthTierDel(${month},${i})`}">✕</button>`;
         c.appendChild(row);
     });
 }

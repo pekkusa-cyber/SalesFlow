@@ -8,6 +8,84 @@ let db = { b: 240000, d: {}, q: {} };
 let schedMemory = {};
 try { schedMemory = JSON.parse(localStorage.getItem('sf_sched_memory') || '{}'); } catch(e){ schedMemory = {}; }
 function saveSchedMemory(){ try { localStorage.setItem('sf_sched_memory', JSON.stringify(schedMemory)); } catch(e){} }
+// ============================================================
+//  SCHEMAARKIV
+//  Quinyx släpper dagar efter några veckor. Arkivet sparar de senaste 95 dagarna
+//  (start, slut, arbetade timmar, ledig tid och typ) i telefonen och i molnet
+//  (lon_store, raden 'schemaarkiv'), och lägger tillbaka dem i schemat när
+//  Quinyx inte har dem kvar. Då blir frånvaroavdrag, FK-underlag och veckor
+//  korrekta även för dagar som försvunnit ur flödet.
+// ============================================================
+const ARKIV_DAGAR = 95, DAG_MS = 86400000;
+let schemaArkiv = { dagar: {}, tackMin: null, tackMax: null };
+try { const x = JSON.parse(localStorage.getItem('sf_schema_arkiv') || 'null'); if (x && x.dagar) schemaArkiv = x; } catch(e){}
+function arkivMs(k){ const p = String(k).split('-'); return new Date(+p[0], +p[1]-1, +p[2]).getTime(); }
+function arkivGrans(){ return realToday.getTime() - ARKIV_DAGAR * DAG_MS; }
+function arkivRensa(){
+    const g = arkivGrans();
+    Object.keys(schemaArkiv.dagar).forEach(k => { if (arkivMs(k) < g) delete schemaArkiv.dagar[k]; });
+    if (schemaArkiv.tackMin != null && schemaArkiv.tackMin < g) schemaArkiv.tackMin = g;
+    if (schemaArkiv.tackMax != null && schemaArkiv.tackMax < g) { schemaArkiv.tackMin = schemaArkiv.tackMax = null; }
+}
+function arkivPacka(q){
+    const o = {};
+    if (q.start) o.s = q.start; if (q.end) o.e = q.end;
+    if (q.work_h) o.w = Math.round(q.work_h * 1000) / 1000;
+    if (q.ledig_h) o.l = Math.round(q.ledig_h * 1000) / 1000;
+    if (q.ledigHeldag) o.h = 1; if (q.ledigTyp) o.t = q.ledigTyp;
+    return o;
+}
+// Efter varje inläsning: spara det Quinyx har nu, och fyll i det som försvunnit
+function arkivSammanfoga(){
+    try {
+        arkivRensa();
+        const g = arkivGrans(), idag = realToday.getTime();
+        // 1. det färska schemat vinner och uppdaterar arkivet
+        Object.keys(db.q).forEach(k => { const q = db.q[k]; if (!q || q.arkiv) return; const t = arkivMs(k); if (t < g || t > idag) return;
+            const p = arkivPacka(q); if (Object.keys(p).length) schemaArkiv.dagar[k] = p; });
+        // täckning: den period som schemat har kunnat visa utan avbrott
+        if (schemaTackning) {
+            const nyMin = Math.max(schemaTackning.min.getTime(), g), nyMax = Math.min(schemaTackning.max.getTime(), idag);
+            if (nyMax >= nyMin) {
+                if (schemaArkiv.tackMin != null && schemaArkiv.tackMax != null && schemaArkiv.tackMax >= nyMin - DAG_MS) schemaArkiv.tackMin = Math.min(schemaArkiv.tackMin, nyMin);
+                else schemaArkiv.tackMin = nyMin;
+                schemaArkiv.tackMax = Math.max(schemaArkiv.tackMax || 0, nyMax);
+            }
+        }
+        arkivLaggTillbaka();
+        arkivSpara();
+    } catch(e){ console.warn('schemaarkiv', e); }
+}
+// 2. dagar som Quinyx tappat läggs tillbaka i schemat
+function arkivLaggTillbaka(){
+    let n = 0;
+    Object.keys(schemaArkiv.dagar).forEach(k => {
+        if (db.q[k] && !db.q[k].arkiv) return;
+        const a = schemaArkiv.dagar[k];
+        db.q[k] = { work_h: a.w || 0, ledig_h: a.l || 0, ledigPeriods: [], exists: true, arkiv: true };
+        if (a.s) db.q[k].start = a.s; if (a.e) db.q[k].end = a.e; if (a.h) db.q[k].ledigHeldag = true; if (a.t) db.q[k].ledigTyp = a.t;
+        if (a.w || a.s) schedMemory[k] = 1;
+        n++;
+    });
+    // täckningen sträcks bakåt så att dagar utan pass i arkivets period räknas som lediga, inte som okända
+    if (schemaTackning && schemaArkiv.tackMin != null && schemaArkiv.tackMin < schemaTackning.min.getTime()) schemaTackning.min = new Date(schemaArkiv.tackMin);
+    if (n) { try { invalidateScheduleCache(); } catch(e){} }
+    return n;
+}
+function arkivSpara(){
+    try { localStorage.setItem('sf_schema_arkiv', JSON.stringify(schemaArkiv)); } catch(e){}
+    try { lonPushRemote('schemaarkiv', schemaArkiv); } catch(e){}
+}
+// Från molnet: slå ihop med det lokala (lokalt vinner per dag) så en ny telefon får historiken
+function arkivFranMolnet(data){
+    if (!data || typeof data !== 'object' || !data.dagar) return false;
+    let ny = false;
+    Object.keys(data.dagar).forEach(k => { if (!schemaArkiv.dagar[k]) { schemaArkiv.dagar[k] = data.dagar[k]; ny = true; } });
+    if (data.tackMin != null && (schemaArkiv.tackMin == null || (data.tackMin < schemaArkiv.tackMin && data.tackMax >= schemaArkiv.tackMin - DAG_MS))) { schemaArkiv.tackMin = data.tackMin; schemaArkiv.tackMax = Math.max(schemaArkiv.tackMax || 0, data.tackMax || 0); ny = true; }
+    arkivRensa();
+    return ny;
+}
+
 function wasScheduled(k){
     const q = db.q[k];
     if (q && (q.exists || q.start || q.work_h || q.ledig_h)) return true;
@@ -729,12 +807,14 @@ async function loadAllData() {
                 else if (!line.includes(":")) { fullDesc += " " + line; }
             }
         }
+        arkivSammanfoga();   // fyll i dagar som Quinyx släppt, spara de senaste 95
         saveSchedMemory();   // spara permanenta schemaminnet efter varje import
         try { paminnelseSen(); } catch(e){}
 
         let upserts = [];
         for (let k in db.q) {
             let qd = db.q[k];
+            if (qd.arkiv) continue;
             // Deldagsledighet under en halvtimme är rast-/avrundningsbrus, inte frånvaro.
             const MIN_LEDIG_H = 0.5;
             const heldag = !!qd.ledigHeldag && !(qd.ledig_h > 0);
@@ -3868,7 +3948,7 @@ async function lonSyncRemote(){
     if (lonSynkPagar) return lonSynkPagar;
     lonSynkPagar = (async () => {
         try {
-            const { data, error } = await sb.from('lon_store').select('id,data').in('id', ['cfg', 'monthly']);
+            const { data, error } = await sb.from('lon_store').select('id,data').in('id', ['cfg', 'monthly', 'schemaarkiv']);
             if (error || !data) return;
             let changed=false;
             data.forEach(row=>{
@@ -3879,6 +3959,14 @@ async function lonSyncRemote(){
                 }
             });
             lonMolnLast = true;   // från och med nu får ändringar skickas upp
+            try {
+                const ar = data.find(r => r.id === 'schemaarkiv');
+                const nytt = ar ? arkivFranMolnet(ar.data) : false;
+                if (nytt) arkivLaggTillbaka();
+                lonSistSkickat.schemaarkiv = ar && ar.data ? lonSignatur('schemaarkiv', ar.data) : undefined;
+                arkivSpara();                                  // skickar bara om något skiljer sig från molnet
+                if (nytt) { try { updateDash(); } catch(e){} try { if (typeof viewMode !== 'undefined' && viewMode === 'absence') renderAbsence(); } catch(e){} }
+            } catch(e){ console.warn('schemaarkiv moln', e); }
             // Om molnet bara har tomma seed-rader: spara upp den lokala (riktiga) konfigen dit
             const cfgRow = data.find(r=>r.id==='cfg');
             if (!cfgRow || !cfgRow.data || typeof cfgRow.data.manadslon !== 'number') lonPushRemote('cfg', lonCfg);

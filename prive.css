@@ -307,3 +307,10 @@ html[data-ck] body .fp-tile.f-fk small { font: 400 10.5px var(--f-ui); color: va
 .fk-fkb b { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fk-fkb span { font-size: 9.5px; letter-spacing: .1em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fk-fkb small { white-space: normal; line-height: 1.25; }
+
+/* FK-underlag: filter */
+.fku-fl { font: 600 10.5px var(--f-ui); letter-spacing: .14em; text-transform: uppercase; color: var(--pv-mu); margin: 6px 2px 5px; }
+.fku-chips { display: flex; gap: 6px; flex-wrap: wrap; flex: none; }
+html[data-ck] body .fku-chips button { height: 32px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--pv-hair); background: transparent; color: var(--pv-mu); font: 500 13px var(--f-ui); }
+html[data-ck] body .fku-chips button.on { background: var(--pv-tx); color: var(--pv-bg); border-color: var(--pv-tx); }
+.fku-sum { font: 400 12.5px var(--f-ui); color: var(--pv-mu); margin: 10px 2px 0; flex: none; } .fku-sum b { color: var(--pv-tx); font-weight: 600; }

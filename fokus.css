@@ -1461,7 +1461,7 @@ html body .sa-tg:checked::after { transform: translateX(18px); }
 html body .sa-seg button { height: 30px !important; min-height: 0 !important; padding: 0 10px !important; border: 0 !important; border-radius: 9px !important; background: transparent !important; box-shadow: none !important;
   font: 600 12.5px var(--f-ui) !important; color: var(--fx-mu) !important; }
 html body .sa-seg button.is-active, html body .sa-seg button.on { background: var(--sa-grp) !important; color: var(--fx-tx) !important; box-shadow: 0 1px 3px rgba(20,40,80,.12) !important; }
-html[data-ck="dark"] body .sa-seg button.is-active, html[data-ck="dark"] body .sa-seg button.on { background: #253047 !important; }
+html[data-ck="dark"] body .sa-seg button.is-active, html[data-ck="dark"] body .sa-seg button.on { background: rgba(214,180,106,.16) !important; color: #f0d595 !important; }
 html body .sa-num { width: 84px !important; height: 34px !important; min-height: 0 !important; border-radius: 10px !important; border: 1px solid var(--fx-line) !important; background: var(--fx-bg) !important;
   padding: 0 10px !important; text-align: right; font: 650 14px var(--f-ui) !important; color: var(--fx-tx) !important; margin: 0 !important; }
 .sa-enh { font: 500 13px var(--f-ui); color: var(--fx-mu); margin-left: -5px; }
@@ -1529,7 +1529,7 @@ html body #notes-modal .nt-new .material-symbols-rounded { font-size: 24px; }
 html body #notes-modal .nt-search { background: var(--sa-grp) !important; border: 0 !important; border-radius: 14px !important; min-height: 44px; box-shadow: var(--sa-sh) !important; }
 html body #notes-modal .nt-seg { margin: 10px 0 12px; }
 html body #notes-modal .sa-seg button.is-on { background: var(--sa-grp) !important; color: var(--fx-tx) !important; box-shadow: 0 1px 3px rgba(20,40,80,.12) !important; }
-html[data-ck="dark"] body #notes-modal .sa-seg button.is-on { background: #253047 !important; }
+html[data-ck="dark"] body #notes-modal .sa-seg button.is-on { background: rgba(214,180,106,.16) !important; color: #f0d595 !important; }
 html body #notes-modal .nt-list { gap: 0 !important; }
 .nt-rad .sa-t { font-weight: 650; }
 .nt-rad .sa-t small { font-weight: 500; }
@@ -1544,7 +1544,7 @@ html body .lon-fk .material-symbols-rounded { font-size: 18px; }
 html body .lon-fk.del { color: var(--sa-bad); }
 html body #lon-avdrag-seg button { padding: 0 8px !important; }
 html body #lon-avdrag-seg button.active { background: var(--sa-grp) !important; color: var(--fx-tx) !important; box-shadow: 0 1px 3px rgba(20,40,80,.12) !important; }
-html[data-ck="dark"] body #lon-avdrag-seg button.active { background: #253047 !important; }
+html[data-ck="dark"] body #lon-avdrag-seg button.active { background: rgba(214,180,106,.16) !important; color: #f0d595 !important; }
 .sa-det { position: relative; }
 .sa-det + .sa-det::before { content: ""; position: absolute; top: 0; left: 14px; right: 0; height: 1px; background: var(--fx-line); }
 .sa-det > summary { list-style: none; }

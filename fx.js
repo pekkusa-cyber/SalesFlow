@@ -84,6 +84,7 @@
         <button data-m="franvaro">${ic('event_busy')}<div><b>Frånvaro</b><small id="fx-mer-fv">Semester, sjuk, VAB och föräldraledigt</small></div>${ic('chevron_right', 'fx-chev')}</button>
         <button data-m="noter">${ic('sticky_note_2')}<div><b>Anteckningar</b><small id="fx-mer-nt">Kunder, ordrar och uppföljning</small></div>${ic('chevron_right', 'fx-chev')}</button>
         <button data-m="summering">${ic('insights')}<div><b>Sammanfattning</b><small>Bästa dagar, streak och frånvaro</small></div>${ic('chevron_right', 'fx-chev')}</button>
+        <button data-m="kalk">${ic('calculate')}<div><b>Lönekalkyl</b><small>Testa bonus och extra pass</small></div>${ic('chevron_right', 'fx-chev')}</button>
         <button data-m="coach">${ic('auto_awesome')}<div><b>Säljcoach</b><small>Analysera samtal</small></div>${ic('chevron_right', 'fx-chev')}</button>
         <button data-m="fokus">${ic('center_focus_strong')}<div><b>Fokusläge</b><small>Bara dagen, i helskärm</small></div>${ic('chevron_right', 'fx-chev')}</button>
         <button data-m="inst">${ic('settings')}<div><b>Inställningar</b><small>Mål, tema, synk och notiser</small></div>${ic('chevron_right', 'fx-chev')}</button>
@@ -117,6 +118,7 @@
         if (m === 'franvaro') navTo('absence');
         else if (m === 'noter') navTo('notes');
         else if (m === 'summering') openSummaryModal('month');
+        else if (m === 'kalk') window.fxKalk && window.fxKalk();
         else if (m === 'coach') openCoachModalMain();
         else if (m === 'fokus') openFocusMode2();
         else if (m === 'inst') openBudgetModal();
@@ -198,6 +200,8 @@
       krav: tS >= mal && mal > 0 ? 0 : (rW > 0 ? (mal - tS) / rW : null),
       kravNasta: nasta && rW > 0 ? (nasta.min - tS) / rW : null };
   }
+  // månadens siffror för en annan månad än den som visas (lönekalkylen)
+  window.fxManadFor = function (y, mo) { const gammal = viewDate; try { viewDate = new Date(y, mo - 1, 1); return manad(); } finally { viewDate = gammal; } };
   // bästa veckodag senaste 90 dagarna
   function bastaVeckodag() {
     const sum = Array(7).fill(0), n = Array(7).fill(0), d = new Date(realToday);

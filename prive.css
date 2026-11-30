@@ -418,3 +418,6 @@ html[data-ck="light"] body .sa-seg button.is-active, html[data-ck="light"] body 
 /* v211 · bonusnivåer i kalkylen */
 .kk-pcts small { font: 400 11px var(--f-ui); color: var(--pv-mu); margin-left: 3px; }
 html[data-ck] body .kk-pcts button.on small { color: inherit; opacity: .7; }
+/* v214 · kalkylen: procent och belopp väljs var för sig */
+.kk-mini { flex: 0 0 100%; font: 500 11px var(--f-ui); letter-spacing: .06em; text-transform: uppercase; color: var(--pv-mu); }
+html[data-ck] body .kk-nivaer button { height: 34px; }

@@ -2956,13 +2956,13 @@ function fkUnderlag(k){
     const sparad = (typeof lonCfg !== 'undefined' && lonCfg && lonCfg.fkPlan) ? lonCfg.fkPlan[k] : null;
     let plan, borta, uppskattad = false;
     if (hel) {
-        plan = harSchema ? (q.work_h || 0) + (q.ledig_h || 0) : (sparad || dayHours(k));
-        uppskattad = !harSchema && !sparad;
+        plan = harSchema ? (q.work_h || 0) + (q.ledig_h || 0) : (sparad != null ? sparad : dayHours(k));
+        uppskattad = !harSchema && sparad == null;
         borta = plan;
     } else {
         borta = +o.abs_hours || +q.ledig_h || 0;
         if (harSchema) plan = q.ledig_h > 0 ? (q.work_h || 0) + q.ledig_h : q.work_h;
-        else if (sparad) plan = sparad;
+        else if (sparad != null) plan = sparad;
         else { plan = dayHours(k); uppskattad = true; }
         if (borta > plan) plan = borta;
     }

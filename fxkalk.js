@@ -230,7 +230,14 @@
   function oppna() {
     if (!el) { el = document.createElement('div'); el.id = 'fx-kalk'; document.body.appendChild(el); el.addEventListener('click', klick); el.addEventListener('input', andra); el.addEventListener('change', andra); }
     if (!lonViewDate) { try { const n = document.querySelector('#fx-nav [data-n=lon]'); n && n.click(); } catch (e) {} }
-    const d = lonViewDate || (typeof lonDefaultWorkDate === 'function' ? lonDefaultWorkDate() : new Date());
+    // Kalkylen öppnas alltid på månaden som ännu inte är betald: innevarande månad, eller förra månaden
+    // tills dess lönespec är inläst. Lön-fliken följer med så att grunddatan hör till samma månad.
+    const nu = new Date(realToday.getFullYear(), realToday.getMonth(), 1), fg = new Date(nu.getFullYear(), nu.getMonth() - 1, 1);
+    const harSpec = !!((lonMonthly[`${fg.getFullYear()}-${fg.getMonth() + 1}`] || {}).cal_lonespec);
+    const mal = harSpec ? nu : fg, v = lonViewDate || fg;
+    const diff = (mal.getFullYear() - v.getFullYear()) * 12 + (mal.getMonth() - v.getMonth());
+    if (diff && typeof lonNavMonth === 'function') lonNavMonth(diff);
+    const d = lonViewDate || mal;
     y = d.getFullYear(); mo = d.getMonth() + 1; ladda(); ritaAlt();
     el.classList.add('open'); document.body.classList.add('kk-oppen');
     try { sfPushHist && sfPushHist(); } catch (e) {}

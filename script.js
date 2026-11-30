@@ -2914,7 +2914,12 @@ function getMonthAbsenceBreakdown(y, m){
         if (!reason || !ABS_TYPES.some(a => reason.includes(a))) continue;
         const whole = isWholeDayAbsence(k);
         const h = whole ? 0 : (o.abs_hours || 0);
-        items.push({ k, d, reason, whole, hours: h });
+        // Lördag och söndag ger inget löneavdrag (månadslönen avser vardagar; helgpass betalas bara per arbetad
+        // tid). Verifierat mot lönespecarna för juni, juli, september och oktober 2026: en helgdag med pass
+        // (t.ex. lör 31 okt 09:45–16:15) drogs aldrig, varken som heldag eller som timmar.
+        const dow = new Date(y, m - 1, d).getDay(), helg = (dow === 0 || dow === 6) && !reason.includes('Sjuk');
+        items.push({ k, d, reason, whole, hours: h, helg });
+        if (helg) { items[items.length-1].vikt = 0; continue; }
         if (reason === 'Åtgärd krävs') continue;          // ingen lön påverkas
         if (reason.includes('Semester')) continue;        // semester hanteras som semestertillägg
         if (whole){ if (!reason.includes('Sjuk')) { const v = franvDagVikt(k); items[items.length-1].vikt = v; wholeDays += v; } }  // sjuk = egna regler (sjuklön/karens)
@@ -2974,8 +2979,11 @@ window.fkUnderlag = fkUnderlag; window.fkTid = fkTid; window.fkNiva = fkNiva;
 // 7 dagar dragna, inte 9 kalenderdagar). En frånvarodag väger därför:
 //  1 – dagen hade ett pass i schemat (eller ett pass som ersatts av frånvaro med tid)
 //  0 – schemat är känt för dagen och där fanns inget pass (ledig dag)
-//  ~0,7 – dagen ligger i ett heldagsblock i Quinyx där passen inte längre syns;
-//        då används hur många pass per dag du brukar ha (senaste åtta veckorna).
+//  1 – dagen är en röd heldagspost i Quinyx där passet inte längre syns. Det går inte att registrera
+//      VAB eller föräldraledighet på en dag utan pass, så posten betyder att du var schemalagd
+//      (bekräftat av dig 30 nov: varje röd dag hade pass). Helger ger aldrig avdrag, se
+//      getMonthAbsenceBreakdown.
+//  annars – okänd dag utan schemadata: andelen vardagar med pass de senaste åtta veckorna.
 function harPass(k){
     const q = db.q[k];
     return !!(q && (q.start || q.work_h > 0 || q.ledig_h > 0)) || !!schedMemory[k];
@@ -2983,8 +2991,9 @@ function harPass(k){
 function franvDagVikt(k){
     if (harPass(k)) return 1;
     const q = db.q[k], p = String(k).split('-'), dt = new Date(+p[0], +p[1]-1, +p[2]);
+    if (q && q.ledigHeldag) return 1;
     const kant = typeof schemaTackning !== 'undefined' && schemaTackning && dt >= schemaTackning.min && dt <= schemaTackning.max;
-    if (kant && !(q && q.ledigHeldag)) return 0;
+    if (kant) return 0;
     return passPerDag(dt);
 }
 const passPerDagCache = {};
@@ -2994,13 +3003,14 @@ function passPerDag(dt){
     let pass = 0, kanda = 0;
     for (let i = 1; i <= 56; i++){
         const d = new Date(dt.getFullYear(), dt.getMonth(), 1); d.setDate(d.getDate() - i);
+        if (d.getDay() === 0 || d.getDay() === 6) continue;   // bara vardagar ger avdrag
         const k = `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`, q = db.q[k];
         if (q && q.ledigHeldag) continue;            // frånvaroblock säger inget om vanliga veckor
         const kant = typeof schemaTackning !== 'undefined' && schemaTackning && d >= schemaTackning.min && d <= schemaTackning.max;
         if (!kant && !schedMemory[k]) continue;
         kanda++; if (harPass(k)) pass++;
     }
-    const v = kanda >= 14 ? pass / kanda : 5 / 7;   // för lite underlag: fem dagar i veckan
+    const v = kanda >= 10 ? pass / kanda : 1;   // för lite underlag: en vardag räknas som pass
     return (passPerDagCache[nyckel] = v);
 }
 function getMonthlyFranvaroWholeDays(y, m){ return getMonthAbsenceBreakdown(y, m).wholeDays; }
@@ -3451,7 +3461,7 @@ function lonFranvDetalj(){
     if (!lonViewDate) return;
     const y = lonViewDate.getFullYear(), mo = lonViewDate.getMonth()+1;
     const brk = getMonthAbsenceBreakdown(y, mo);
-    const räknas = brk.items.filter(it => it.reason !== 'Åtgärd krävs' && !it.reason.includes('Semester') && !(it.whole && it.reason.includes('Sjuk')));
+    const räknas = brk.items.filter(it => !it.helg && it.reason !== 'Åtgärd krävs' && !it.reason.includes('Semester') && !(it.whole && it.reason.includes('Sjuk')));
     if (!räknas.length){ showToast('event_busy', 'Ingen frånvaro som ger löneavdrag denna månad'); return; }
     const txt = räknas.map(it => `${it.d}: ${it.whole ? 'heldag' : it.hours.toFixed(2).replace('.00','')+' tim'}`).join(' · ');
     showToast('fact_check', `${brk.wholeDays} heldagar + ${brk.hours} tim → ${txt}`, 7000);

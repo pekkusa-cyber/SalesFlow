@@ -12,7 +12,7 @@
   const kr = n => Math.round(n).toLocaleString('sv-SE');
   const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const MAN = ['januari', 'februari', 'mars', 'april', 'maj', 'juni', 'juli', 'augusti', 'september', 'oktober', 'november', 'december'];
-  const LAGR = 'sf_kalk_v1';
+  const LAGR = 'sf_kalk_v2';
   let y = 0, mo = 0, S = null, el = null;
 
   // ---------- sparat läge per månad ----------
@@ -31,7 +31,7 @@
     let tim = 0, n = 0; const dim = new Date(y, mo, 0).getDate();
     for (let d = 1; d <= dim; d++) { const q = db.q[`${y}-${mo}-${d}`]; if (q && q.work_h > 3) { tim += q.work_h; n++; } }
     const passTim = n ? tim / n : 9;
-    return { m, facit, salt: getMonthlySales(y, mo) || 0, brutto: Math.abs(tal('lon-gross')), netto: tal('lon-net'), skatt: Math.abs(tal('lon-tax')), bonus: Math.abs(tal('lon-bonus-out')), passTim, H: lonTimpris(),
+    return { m, facit, salt: getMonthlySales(y, mo) || 0, brutto: Math.abs(tal('lon-gross')), netto: tal('lon-net'), skatt: Math.abs(tal('lon-tax')), bonus: Math.abs(tal('lon-bonus-out')), franvKr: Math.abs(tal('lon-franvaro-out')), franv: getMonthAbsenceBreakdown(y, mo), passTim, H: lonTimpris(),
       dagsats: Math.round(lonDagsats((lonCfg && lonCfg.manadslon) || 0) * 100) / 100 * ((lonCfg && lonCfg.franvCorr) || 1) };
   }
 
@@ -60,15 +60,18 @@
     const franvSales = S.franv * (M.avg || 0);
     const grund = S.salj === 'hittills' ? B.salt : S.salj === 'eget' ? (+S.saljEget || 0) : Math.round((M.prognos || B.salt) / 100) * 100;
     ut.grund = grund; ut.passSales = passSales; ut.franvSales = franvSales;
-    ut.sales = Math.max(0, grund + passSales - franvSales);
-    // bonus
+    ut.rakSales = Math.max(0, grund + passSales - franvSales);
+    // Ett enda sätt att välja bonus: en nivå betyder "jag når den nivån". Då räknas försäljningen upp
+    // till nivåns gräns om den ligger under, och bonusen blir procenten av hela försäljningen.
+    const nivaVald = S.bonus !== 'auto' && S.bonus !== 'eget';
+    const valdTier = nivaVald ? tiers.find(t => +t.pct === +S.bonus) || null : null;
+    ut.valdTier = valdTier; ut.saknas = valdTier ? Math.max(0, valdTier.min - ut.rakSales) : 0;
+    ut.sales = valdTier ? Math.max(ut.rakSales, +valdTier.min) : ut.rakSales;
     let pct = 0; tiers.forEach(t => { if (ut.sales >= t.min) pct = +t.pct || 0; });
+    if (valdTier) pct = +valdTier.pct;
     ut.tiers = tiers; ut.pct = pct;
     const nasta = tiers.find(t => ut.sales < t.min) || null; ut.nasta = nasta;
-    ut.bonus = S.bonus === 'auto' ? ut.sales * pct / 100 * (1 - avdrag)
-             : S.bonus === 'eget' ? (+S.bonusEget || 0)
-             : ut.sales * (+S.bonus) / 100 * (1 - avdrag);
-    if (S.bonus !== 'auto' && S.bonus !== 'eget') ut.pct = +S.bonus;
+    ut.bonus = S.bonus === 'eget' ? (+S.bonusEget || 0) : ut.sales * pct / 100 * (1 - avdrag);
     // summor
     ut.obKr = ut.pass.reduce((a, r) => a + r.obKr, 0); ut.timKr = ut.pass.reduce((a, r) => a + r.timKr, 0);
     ut.franvKr = S.franv * B.dagsats;
@@ -88,10 +91,11 @@
   function resHtml(u) {
     const B = u.B, rader = [];
     rader.push(['Brutto', kr(u.brutto) + ' kr', '']);
-    rader.push(['Bonus', kr(u.bonus) + ' kr', `<small>${S.bonus === 'eget' ? 'eget belopp' : (u.pct + ' % av ' + kr(u.sales) + ' kr') + (u.avdrag ? ' − ' + u.avdrag + ' %' : '')}</small>`, 'g']);
+    rader.push(['Bonus', kr(u.bonus) + ' kr', `<small>${S.bonus === 'eget' ? 'eget belopp' : u.pct ? (u.pct + ' % av ' + kr(u.sales) + ' kr') + (u.avdrag ? ' − ' + u.avdrag + ' %' : '') : 'under första nivån'}</small>`, 'g']);
+    if (B.franvKr) { const F = B.franv, dagar = F.wholeDays, tim = F.hours; rader.push(['Frånvaro i appen', '−' + kr(B.franvKr) + ' kr', `<small>${dagar} ${dagar === 1 ? 'dag' : 'dagar'}${tim ? ' + ' + String(tim).replace('.', ',') + ' tim' : ''} · ingår i bruttot</small>`, 'b']); }
     if (u.obKr) rader.push(['OB på extra pass', '+' + kr(u.obKr) + ' kr', '', 'g']);
     if (u.timKr) rader.push(['Timlön extra pass', '+' + kr(u.timKr) + ' kr', '', 'g']);
-    if (u.franvKr) rader.push(['Extra frånvaro', '−' + kr(u.franvKr) + ' kr', `<small>${S.franv} ${S.franv === 1 ? 'dag' : 'dagar'}</small>`, 'b']);
+    if (u.franvKr) rader.push(['Extra frånvaro (utöver appen)', '−' + kr(u.franvKr) + ' kr', `<small>${S.franv} ${S.franv === 1 ? 'dag' : 'dagar'}</small>`, 'b']);
     if (u.annat) rader.push(['Eget belopp', fm(u.annat) + ' kr', '', u.annat < 0 ? 'b' : 'g']);
     rader.push(['Skatt', '−' + kr(u.skatt) + ' kr', '', '']);
     return `<div class="kk-net"><span class="kk-ey">Uppskattad lön efter skatt</span><b>${kr(u.netto)}<small>kr</small></b>
@@ -100,7 +104,13 @@
   }
   function hintHtml(u) {
     const M = u.B.m, h = [];
-    if (u.nasta) { const kvar = Math.max(0, u.nasta.min - u.sales); const perPass = M.rW > 0 ? kvar / M.rW : null;
+    if (u.valdTier) {
+      if (u.saknas > 0) { const perPass = M.rW > 0 ? u.saknas / M.rW : null;
+        h.push(`För <b>${u.valdTier.pct} %</b> krävs <b>${kr(u.valdTier.min)} kr</b>. Du har <b>${kr(u.rakSales)} kr</b>, alltså <b>${kr(u.saknas)} kr</b> kvar${perPass ? `, ca <b>${kr(perPass)} kr</b> per återstående pass (${M.rW} st)` : ''}.`);
+        h.push('Kalkylen räknar som om du når nivån.'); }
+      else h.push(`Du har redan nått <b>${u.valdTier.pct} %</b> med <b>${kr(u.rakSales - u.valdTier.min)} kr</b> marginal.`);
+    }
+    else if (u.nasta) { const kvar = Math.max(0, u.nasta.min - u.sales); const perPass = M.rW > 0 ? kvar / M.rW : null;
       h.push(`<b>${kr(kvar)} kr</b> kvar till <b>${u.nasta.pct} %</b> bonus${perPass ? `, ca <b>${kr(perPass)} kr</b> per återstående pass (${M.rW} st)` : ''}.`);
       const tillBonus = (u.nasta.min * u.nasta.pct / 100 - u.sales * u.pct / 100) * (1 - u.avdrag / 100);
       h.push(`Skillnaden i bonus om du når dit: ca <b>+${kr(tillBonus)} kr</b> brutto.`); }
@@ -113,7 +123,8 @@
     const r = el.querySelector('#kk-res'); if (r) r.innerHTML = resHtml(u);
     const h = el.querySelector('#kk-hint'); if (h) h.innerHTML = hintHtml(u);
     const f = el.querySelector('#kk-foot'); if (f) f.innerHTML = `<span>Uppskattad lön</span><b>${kr(u.netto)} kr</b><em class="${u.dNetto >= 0 ? 'ok' : 'bad'}">${Math.abs(u.dNetto) < 3 ? '' : fm(u.dNetto)}</em>`;
-    const sv = el.querySelector('#kk-saljtot'); if (sv) sv.innerHTML = `Försäljning i beräkningen <b>${kr(u.sales)} kr</b>${u.passSales || u.franvSales ? `<small>${kr(u.grund)}${u.passSales ? ' + ' + kr(u.passSales) + ' extra pass' : ''}${u.franvSales ? ' − ' + kr(u.franvSales) + ' frånvaro' : ''}</small>` : ''}`;
+    const sv = el.querySelector('#kk-saljtot'); if (sv) sv.innerHTML = `Försäljning i beräkningen <b>${kr(u.sales)} kr</b>${u.saknas > 0 ? `<small>Nivå ${u.valdTier.pct} % vald, ${kr(u.rakSales)} kr + ${kr(u.saknas)} kr för att nå den</small>` : u.passSales || u.franvSales ? `<small>${kr(u.grund)}${u.passSales ? ' + ' + kr(u.passSales) + ' extra pass' : ''}${u.franvSales ? ' − ' + kr(u.franvSales) + ' frånvaro' : ''}</small>` : ''}`;
+    const nt = el.querySelector('#kk-nivatext'); if (nt) nt.textContent = S.bonus === 'auto' ? 'Bonusen följer försäljningen ovan och trappan i Lön-fliken.' : S.bonus === 'eget' ? 'Du anger bonusen själv.' : 'Du räknar med att nå nivån. Försäljningen höjs till nivåns gräns om den ligger under.';
     // snabbval för bonus visar vad nivån blir
     el.querySelectorAll('.kk-pcts button').forEach(b => { b.classList.toggle('on', String(S.bonus) === b.dataset.v); });
   }
@@ -139,17 +150,17 @@
             <button type="button" class="${S.salj === 'eget' ? 'on' : ''}" data-a="salj" data-v="eget">Eget</button>
           </div>
           <div class="kk-fall ${lan ? '' : 'dold'}" id="kk-saljfalt"><label>Total försäljning<input id="kk-saljinp" type="text" inputmode="numeric" value="${S.saljEget ? kr(S.saljEget) : ''}" placeholder="195 000"><em>kr</em></label></div>
-          <div class="kk-nivaer">${u.tiers.map(t => `<button type="button" data-a="niva" data-v="${t.min}">${t.pct} % <small>${kr(t.min / 1000)}k</small></button>`).join('')}</div>
           <p class="kk-sum" id="kk-saljtot"></p>
         </div>
 
         <p class="sa-lbl">Bonusnivå</p>
         <div class="sa-grp utan-ic kk-grp">
           <div class="kk-chips kk-pcts">
-            <button type="button" data-a="bonus" data-v="auto">Räkna ut</button>
-            ${[10, 12, 15].map(v => `<button type="button" data-a="bonus" data-v="${v}">${v} %</button>`).join('')}
+            <button type="button" data-a="bonus" data-v="auto">Enligt försäljning</button>
+            ${u.tiers.map(t => `<button type="button" data-a="bonus" data-v="${t.pct}">${t.pct} % <small>${kr(t.min / 1000)}k</small></button>`).join('')}
             <button type="button" data-a="bonus" data-v="eget">Eget belopp</button>
           </div>
+          <p class="kk-not" id="kk-nivatext"></p>
           <div class="kk-fall ${S.bonus === 'eget' ? '' : 'dold'}" id="kk-bonusfalt"><label>Bonus brutto<input id="kk-bonusinp" type="text" inputmode="numeric" value="${S.bonusEget ? kr(S.bonusEget) : ''}" placeholder="21 000"><em>kr</em></label></div>
           <p class="kk-not">Avdrag på bonusen räknas med enligt Lön-fliken${lonAvdrag ? ' (' + lonAvdrag + ' %)' : ' (inget)'}.</p>
         </div>
@@ -170,7 +181,7 @@
 
         <p class="sa-lbl">Extra frånvaro och annat</p>
         <div class="sa-grp utan-ic kk-grp">
-          <div class="kk-steg"><span>Extra frånvarodagar<small>VAB, sjuk eller ledig. Dagsavdrag ${kr(B.dagsats)} kr, och försäljning ${kr(M.avg || 0)} kr per dag uteblir</small></span>
+          <div class="kk-steg"><span>Extra frånvarodagar<small>Utöver frånvaron som redan finns i appen. Dagsavdrag ${kr(B.dagsats)} kr, och försäljning ${kr(M.avg || 0)} kr per dag uteblir</small></span>
             <div class="st"><button type="button" data-a="franv" data-v="-1" aria-label="Färre">−</button><b>${S.franv}</b><button type="button" data-a="franv" data-v="1" aria-label="Fler">+</button></div></div>
           <div class="kk-fall"><label>Eget tillägg eller avdrag (brutto)<input id="kk-annat" type="text" inputmode="numeric" value="${S.annat ? (S.annat < 0 ? '-' : '') + kr(Math.abs(S.annat)) : ''}" placeholder="2 000"><em>kr</em></label></div>
         </div>
@@ -191,7 +202,6 @@
     if (a === 'mm') { const d = new Date(y, mo - 1 + (+v), 1), max = new Date(realToday.getFullYear(), realToday.getMonth(), 1), min = new Date(realToday.getFullYear(), realToday.getMonth() - 11, 1);
       if (d > max || d < min) return; if (typeof lonNavMonth === 'function') lonNavMonth(+v); y = d.getFullYear(); mo = d.getMonth() + 1; ladda(); return ritaAlt(); }
     if (a === 'salj') { S.salj = v; }
-    else if (a === 'niva') { S.salj = 'eget'; S.saljEget = Math.max(0, +v - (rakna().passSales - rakna().franvSales)); }
     else if (a === 'bonus') { S.bonus = v === 'auto' || v === 'eget' ? v : +v; }
     else if (a === 'laggtill') { const d = $('kk-d').value, s = $('kk-s').value, e2 = $('kk-e').value; if (!d || !s || !e2) return; S.pass.push({ d, s, e: e2, timlon: true, sales: null }); }
     else if (a === 'tabort') { S.pass.splice(+b.dataset.i, 1); }

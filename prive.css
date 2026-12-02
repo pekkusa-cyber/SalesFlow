@@ -421,3 +421,12 @@ html[data-ck] body .kk-pcts button.on small { color: inherit; opacity: .7; }
 /* v214 · kalkylen: procent och belopp väljs var för sig */
 .kk-mini { flex: 0 0 100%; font: 500 11px var(--f-ui); letter-spacing: .06em; text-transform: uppercase; color: var(--pv-mu); }
 html[data-ck] body .kk-nivaer button { height: 34px; }
+/* v216 · extrapass (begärt) */
+.fk-extra { display: flex; align-items: center; gap: 12px; width: 100%; margin: 4px 0 10px; padding: 10px 14px; border-radius: 16px; border: 1px solid var(--pv-hair); background: transparent; color: var(--pv-tx); text-align: left; }
+.fk-extra .material-symbols-rounded { font-size: 22px; color: var(--pv-mu); }
+.fk-extra span:not(.material-symbols-rounded) { display: block; font: 500 14px var(--f-ui); }
+.fk-extra small { display: block; margin-top: 1px; font: 400 11.5px var(--f-ui); color: var(--pv-mu); }
+.fk-extra.on { border-color: color-mix(in srgb, var(--pv-gold) 55%, transparent); background: color-mix(in srgb, var(--pv-gold) 10%, transparent); }
+.fk-extra.on .material-symbols-rounded { color: var(--pv-gold); }
+.fk-d .fk-x { position: absolute; top: 4px; right: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--pv-gold); pointer-events: none; }
+html[data-ck] body #fk .fk-d.dc.dc.val .fk-x, html[data-ck] body #fk .fk-d.dc.dag-oppen .fk-x { background: var(--pv-on-gold); }

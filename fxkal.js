@@ -48,7 +48,7 @@
           if (d.getTime() === realToday.getTime()) cls += ' idag';
           if (val.has(k)) cls += ' val';
         }
-        g += `<button class="fk-d ${cls}" data-k="${ut ? '' : k}"><span class="fk-n">${d.getDate()}</span>${inner}</button>`;
+        g += `<button class="fk-d ${cls}" data-k="${ut ? '' : k}"><span class="fk-n">${d.getDate()}</span>${inner}${!ut && window.extraPassArDet && extraPassArDet(k) ? '<i class="fk-x" title="Extrapass"></i>' : ''}</button>`;
       }
     }
     box.innerHTML = `
@@ -135,6 +135,7 @@
       </div>`; })() : ''}
       <div class="fk-amt"><b>${kr(v.salt)}</b><em>kr</em></div>
       ${v.bas > 0 ? `<div class="fx-track fk-tr"><i class="fx-fill${v.salt >= v.bas ? ' ok' : ''}" style="width:${pct}%"></i></div>` : ''}
+      ${p && !t && window.extraPassVaxla ? (() => { const ex = extraPassArDet(k); return `<button class="fk-extra${ex ? ' on' : ''}" data-a="extra">${ic(ex ? 'check_circle' : 'add_circle')}<span>Extrapass (begärt)<small>${ex ? 'Markerat, betalas som mertid och inte som OB' : 'Pass du begärt utöver schemat'}</small></span></button>`; })() : ''}
       <div class="fk-acts">
         <button class="pri" data-a="salj">${ic('add')}<span>Registrera sälj</span></button>
         <button data-a="franv">${ic('event_busy')}<span>${t ? 'Ändra frånvaro' : 'Frånvaro'}</span></button>
@@ -144,7 +145,9 @@
     el.onclick = e => {
       if (e.target === el) return stang();
       const b = e.target.closest('[data-a]'); if (!b) return;
-      const a = b.dataset.a; stang();
+      const a = b.dataset.a;
+      if (a === 'extra') { const nu = extraPassVaxla(k); if (nu === null) { showToast('⚠️', 'Lönedatan är inte laddad än. Öppna Lön och försök igen.', 2600); return; } showToast('✓', nu ? 'Markerat som extrapass' : 'Extrapass borttaget', 1600); oppnaDag(k); omrita(); return; }
+      stang();
       if (a === 'salj') { activeK = k; setTimeout(() => window.fxReg && window.fxReg('salj'), 150); }
       else if (a === 'franv') { setTimeout(() => fvStart(t ? franvPeriod(k) : [k]), 150); }
       else if (a === 'ta') { franvPeriod(k).length > 1 && t ? pushMatrixSync(k, { abs: null, st: 'Arbete', abs_hours: null }) : pushMatrixSync(k, { abs: null, st: 'Arbete', abs_hours: null }); }

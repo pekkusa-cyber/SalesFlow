@@ -2938,6 +2938,23 @@ function getMonthAbsenceBreakdown(y, m){
 //  pass som Quinyx inte delat är passet (work_h) hela den planerade tiden.
 //  Heldag: hela passet borta. Saknas schemat räknas snittet för veckodagen.
 // ============================================================
+// ---- Extrapass: pass du själv begärt utöver schemat ----
+// Quinyx betalar dem som mertid (grundlön, ev. tillägg), inte som OB. Markeringen sparas i cfg-raden
+// (molnet). Beräkningen ändras inte förrän lönespecen visat hur mertiden betalas.
+function extraPassArDet(k){ return !!(typeof lonCfg !== 'undefined' && lonCfg && lonCfg.extraPass && lonCfg.extraPass[k]); }
+function extraPassVaxla(k){
+    if (typeof lonCfg === 'undefined' || !lonCfg) return null;
+    const m = lonCfg.extraPass = lonCfg.extraPass || {};
+    if (m[k]) delete m[k]; else m[k] = 1;
+    try { lonSaveCfg(); } catch(e){}
+    return !!m[k];
+}
+function extraPassIManad(y, mo){
+    const ut = { dagar: 0, tim: 0 }; if (typeof lonCfg === 'undefined' || !lonCfg || !lonCfg.extraPass) return ut;
+    Object.keys(lonCfg.extraPass).forEach(k => { const p = k.split('-'); if (+p[0] !== y || +p[1] !== mo) return; const q = db.q[k]; ut.dagar++; ut.tim += (q && q.work_h) || 0; });
+    return ut;
+}
+window.extraPassArDet = extraPassArDet; window.extraPassVaxla = extraPassVaxla; window.extraPassIManad = extraPassIManad;
 function fkNiva(andel){ return andel >= 100 ? 100 : andel >= 75 ? 75 : andel >= 50 ? 50 : andel >= 25 ? 25 : 0; }
 // Schemat finns bara kvar för en period. Planerade timmar för frånvarodagar sparas därför
 // i lönens cfg-rad (molnet) medan schemat finns, så att underlaget är exakt även senare.
@@ -3609,6 +3626,8 @@ function lonRecalc(){
                            : OB.src === 'prognos'              ? 'Från tidrapport'
                            : heltSchema                        ? 'Auto från dina pass'
                            : '⚠️ Auto – schemat täcker bara en del av månaden';
+        const ex = extraPassIManad(y2, m2);
+        if (ex.dagar) obHintEl.innerText += ` · ${ex.dagar} extrapass (mertid)`;
         obHintEl.classList.toggle('lon-hint-varning', auto && !heltSchema);
     }
     const avEl = document.getElementById('lon-bonus-sub');

@@ -52,7 +52,7 @@
       }
     </style>
     <link rel="stylesheet" href="tailwind.css?v=1">
-    <link rel="stylesheet" href="prive.css?v=216">
+    <link rel="stylesheet" href="prive.css?v=219">
 </head>
 <body class="mode-dash">
 
@@ -405,6 +405,7 @@
                 <div class="sa-grp">
                     <div class="sa-li"><span class="sa-ic"><span class="material-symbols-rounded">contrast</span></span><span class="sa-t">Tema</span>
                         <span class="sa-seg ck-themes"><button type="button" data-ck-val="ljust" onclick="setCkTheme('ljust')">Ljust</button><button type="button" data-ck-val="mork" onclick="setCkTheme('mork')">Mörkt</button><button type="button" data-ck-val="auto" onclick="setCkTheme('auto')">Auto</button></span></div>
+                    <button type="button" class="sa-li" id="upd-rad" onclick="sfUppdat.rad()" hidden><span class="sa-ic"><span class="material-symbols-rounded">system_update</span></span><span class="sa-t">Appuppdatering<small id="upd-sub">Tryck för att söka</small></span><span class="sa-chev material-symbols-rounded">chevron_right</span></button>
                     <label class="sa-li"><span class="sa-ic"><span class="material-symbols-rounded">center_focus_strong</span></span><span class="sa-t">Fokusläge under pass</span><input id="focus-auto" class="sa-tg" type="checkbox" onchange="setFocusAuto(this.checked)"></label>
                     <label class="sa-li"><span class="sa-ic"><span class="material-symbols-rounded">bolt</span></span><span class="sa-t">Boost per tryck</span><input id="boost-step" type="number" inputmode="numeric" step="500" class="sa-num" onchange="setBoostStep(this.value)" placeholder="3000"><span class="sa-enh">kr</span></label>
                 </div>
@@ -875,6 +876,7 @@
     <script src="fxkal.js?v=216"></script>
     <script src="fxangra.js?v=182"></script>
     <script src="fxkalk.js?v=215"></script>
+    <script src="fxuppdat.js?v=219"></script>
     <script>
     // ============================================================
     // SALESFLOW — Navigationscontroller

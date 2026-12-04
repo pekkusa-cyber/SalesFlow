@@ -1,13 +1,13 @@
-const CACHE_NAME = "salesflow-v81"; // Bumpas vid varje släpp som byter cachade filer. Aktiveringssteget nedan
+const CACHE_NAME = "salesflow-v82"; // Bumpas vid varje släpp som byter cachade filer. Aktiveringssteget nedan
 // raderar alla cachar som inte matchar namnet.
 const URLS_TO_CACHE = [
   "/SalesFlow/",
   "/SalesFlow/index.html",
   "/SalesFlow/manifest.json",
   "/SalesFlow/tailwind.css",
-  "/SalesFlow/icon-192-v2.png",
-  "/SalesFlow/icon-512-v2.png",
-  "/SalesFlow/icon-maskable-512-v2.png"
+  "/SalesFlow/icon-192-v3.png",
+  "/SalesFlow/icon-512-v3.png",
+  "/SalesFlow/icon-maskable-512-v3.png"
 ];
 
 // ============================================================
@@ -92,8 +92,8 @@ async function ritaNotis() {
     tag: NOTIS_TAG,          // ersätter sig själv i stället för att stapla
     renotify: false,
     silent: true,            // ingen signal vid varje uppdatering
-    icon: "/SalesFlow/icon-192-v2.png",
-    badge: "/SalesFlow/icon-192-v2.png",
+    icon: "/SalesFlow/icon-192-v3.png",
+    badge: "/SalesFlow/icon-192-v3.png",
     data: { k: s.k },
     actions: [{ action: "plus", title: "+" + kr(s.steg || 1000) }]
   });

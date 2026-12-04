@@ -12,6 +12,6 @@
   },
   "plugins": {
     "SystemBars": { "insetsHandling": "css" },
-    "LocalNotifications": { "smallIcon": "ic_stat_notify", "iconColor": "#0d47a1" }
+    "LocalNotifications": { "smallIcon": "ic_stat_notify", "iconColor": "#a8823a" }
   }
 }

@@ -52,7 +52,7 @@
       }
     </style>
     <link rel="stylesheet" href="tailwind.css?v=1">
-    <link rel="stylesheet" href="prive.css?v=219">
+    <link rel="stylesheet" href="prive.css?v=221">
 </head>
 <body class="mode-dash">
 
@@ -813,6 +813,8 @@
                                 <div class="lon-rrow lon-rrow-sem hidden" id="lon-sem-row"><span>Semestertillägg<small id="lon-sem-sub"></small></span><span id="lon-sem-out">0 kr</span></div>
                                 <div class="lon-rrow lon-rrow-neg" onclick="lonFranvDetalj()"><span>Frånvaro<small id="lon-franv-sub"></small></span><span id="lon-franvaro-out">0 kr</span></div>
                                 <div class="lon-rrow lon-rrow-skatt"><span>Skatt</span><span id="lon-tax">0 kr</span></div>
+                                <div class="lon-rrow lon-rrow-fk" id="lon-fk-row" onclick="fkUtbOppna()"><span>Försäkringskassan<small id="lon-fk-sub">belopp du får, redan skattade</small></span><span id="lon-fk-out">Lägg in</span></div>
+                                <div class="lon-rrow lon-rrow-tot" id="lon-tot-row" hidden><span>Totalt utbetalt<small>lön och FK</small></span><span id="lon-tot-out">0 kr</span></div>
                             </div>
                         </div>
                         <div class="sa-grp lon-under">
@@ -870,13 +872,14 @@
         </div>
     </div>
 
-    <script src="script.js?v=216"></script>
+    <script src="script.js?v=220"></script>
     <script src="fx.js?v=206"></script>
     <script src="fxsidor.js?v=210"></script>
     <script src="fxkal.js?v=216"></script>
     <script src="fxangra.js?v=182"></script>
     <script src="fxkalk.js?v=215"></script>
     <script src="fxuppdat.js?v=219"></script>
+    <script src="fxfkutb.js?v=221"></script>
     <script>
     // ============================================================
     // SALESFLOW — Navigationscontroller

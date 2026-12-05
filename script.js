@@ -3591,6 +3591,7 @@ function lonRecalc(){
     }
 
     document.getElementById('lon-net').innerText = lonKr(netto);
+    try { window.fkUtbRita && fkUtbRita(netto); } catch(e){}
     document.getElementById('lon-tax').innerText = '−' + lonKr(skatt);
     document.getElementById('lon-gross').innerText = lonKr(brutto);
     document.getElementById('lon-bonus-out').innerText = lonKr(bonusOut);

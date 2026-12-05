@@ -52,7 +52,7 @@
       }
     </style>
     <link rel="stylesheet" href="tailwind.css?v=1">
-    <link rel="stylesheet" href="prive.css?v=221">
+    <link rel="stylesheet" href="prive.css?v=223">
 </head>
 <body class="mode-dash">
 
@@ -258,6 +258,7 @@
             <div class="sa-scroll">
                 <input type="file" id="lon-file-input-tidrapport" accept="image/*,application/pdf" class="hidden" onchange="lonHandleUpload(this,'tidrapport')">
                 <input type="file" id="lon-file-input-lonespec" accept="image/*,application/pdf" class="hidden" onchange="lonHandleUpload(this,'lonespec')">
+                <p class="sa-not lon-paminn" id="lon-paminn" hidden></p>
                 <div class="sa-grp">
                     <div class="sa-li" id="lon-btn-tidrapport" onclick="lonClickUpload('tidrapport')" role="button" tabindex="0"><span class="sa-ic"><span class="material-symbols-rounded">schedule</span></span><span class="sa-t"><span class="lon-upbtn-txt">Tidrapport</span><small id="lon-file-tidrapport">Ingen bild än</small></span><span class="lon-fil-knappar" id="lon-fk-tidrapport"></span></div>
                     <div class="sa-li" id="lon-btn-lonespec" onclick="lonClickUpload('lonespec')" role="button" tabindex="0"><span class="sa-ic"><span class="material-symbols-rounded">receipt_long</span></span><span class="sa-t"><span class="lon-upbtn-txt">Lönespec</span><small id="lon-file-lonespec">Ingen bild än</small></span><span class="lon-fil-knappar" id="lon-fk-lonespec"></span></div>
@@ -819,7 +820,7 @@
                         </div>
                         <div class="sa-grp lon-under">
                             <button type="button" class="sa-li" onclick="fxKalk()"><span class="sa-ic"><span class="material-symbols-rounded">calculate</span></span><span class="sa-t">Kalkyl<small>testa bonus och extra pass</small></span><span class="sa-chev material-symbols-rounded">chevron_right</span></button>
-                            <button type="button" class="sa-li" onclick="openLonSettings()"><span class="sa-ic"><span class="material-symbols-rounded">upload_file</span></span><span class="sa-t">Underlag<small id="lon-under-sub">tidrapport och lönespec</small></span><span class="sa-chev material-symbols-rounded">chevron_right</span></button>
+                            <button type="button" class="sa-li" id="lon-under-btn" onclick="openLonSettings()"><span class="lon-badge" id="lon-badge" hidden></span><span class="sa-ic"><span class="material-symbols-rounded">upload_file</span></span><span class="sa-t">Underlag<small id="lon-under-sub">tidrapport och lönespec</small></span><span class="sa-chev material-symbols-rounded">chevron_right</span></button>
                             <button type="button" class="sa-li" id="lon-share" onclick="delaManad()"><span class="sa-ic"><span class="material-symbols-rounded">ios_share</span></span><span class="sa-t">Dela</span><span class="sa-chev material-symbols-rounded">chevron_right</span></button>
                         </div>
                         <!-- Dolda auto-fält -->
@@ -872,7 +873,7 @@
         </div>
     </div>
 
-    <script src="script.js?v=220"></script>
+    <script src="script.js?v=222"></script>
     <script src="fx.js?v=206"></script>
     <script src="fxsidor.js?v=210"></script>
     <script src="fxkal.js?v=216"></script>

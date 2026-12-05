@@ -3920,7 +3920,14 @@ function lonRenderReminder(){
             msg = `🧾 Skicka in <b>lönespecen</b> för ${prevLbl} (utbetald nu) så stängs månaden. Tryck här.`;
         }
     }
-    if (msg){ el.innerHTML = msg; el.classList.toggle('lon-reminder-urgent', urgent); el.classList.remove('hidden'); } else { el.classList.add('hidden'); }
+    // Ingen flytande ruta längre: påminnelsen visas som en märkning på Underlag-knappen och som en rad i Underlag
+    el.classList.add('hidden');
+    const saknas = (!lonMonthClosed(prevKey) ? (lonHasFacit(prevKey,'tidrapport') ? 0 : 1) + (lonHasFacit(prevKey,'lonespec') ? 0 : 1) : 0);
+    const bd = document.getElementById('lon-badge'), kn = document.getElementById('lon-under-btn'), nt = document.getElementById('lon-paminn');
+    const ren = msg.replace(/<[^>]+>/g, '').replace(/^[^\p{L}]+/u, '').replace(' Tryck här.', '');
+    if (bd){ bd.hidden = !msg; bd.textContent = saknas || '!'; bd.classList.toggle('akut', urgent); }
+    if (kn){ if (msg) kn.setAttribute('aria-label', 'Underlag. ' + ren); else kn.removeAttribute('aria-label'); }
+    if (nt){ nt.hidden = !msg; nt.textContent = ren; nt.classList.toggle('akut', urgent); }
 }
 function lonRenderHistory(){
     const el=document.getElementById('lon-history'); if(!el) return;

@@ -476,3 +476,12 @@ html[data-ck] body #sheet-lon.kompakt2 .lon-result-card .lon-rrow small { displa
 html[data-ck] body #sheet-lon.kompakt2 .lon-result-card .lon-rrow-fk small { display: block !important; }
 html[data-ck] body #sheet-lon.kompakt2 .lon-result-card .lon-tier-goal { padding: 4px 10px !important; margin: 0 !important; }
 html[data-ck] body #sheet-lon.kompakt2 .lon-under { margin-top: 6px !important; }
+/* v222 · påminnelsen om underlag är en märkning på Underlag-knappen, inte en ruta som täcker raderna */
+html body #sheet-lon #lon-reminder, html body #sheet-lon #lon-reminder:not(.hidden) { display: none !important; }
+html[data-ck] body .lon-under .sa-li { position: relative; }
+.lon-badge { position: absolute; top: 6px; right: calc(50% - 30px); min-width: 17px; height: 17px; padding: 0 5px; box-sizing: border-box; border-radius: 99px; display: grid; place-items: center; font: 600 11px/1 var(--f-ui); background: var(--pv-gold); color: var(--pv-on-gold, #fff); box-shadow: 0 0 0 2px var(--pv-bg); }
+.lon-badge[hidden] { display: none; } .lon-badge.akut { background: var(--pv-bad, #cf4a3a); color: #fff; }
+.lon-paminn { margin: 0 0 10px; padding: 9px 12px; border-radius: 12px; background: color-mix(in srgb, var(--pv-gold) 10%, transparent); color: var(--pv-tx); font: 500 13px/1.4 var(--f-ui); }
+.lon-paminn[hidden] { display: none; } .lon-paminn.akut { background: color-mix(in srgb, var(--pv-bad, #cf4a3a) 10%, transparent); }
+/* v222 · menyhöjden gäller även i mörkt läge (en äldre regel för html[data-ck="dark"] gav 86 px) */
+html[data-ck]:root { --nav-h: 46px; }

@@ -485,3 +485,26 @@ html[data-ck] body .lon-under .sa-li { position: relative; }
 .lon-paminn[hidden] { display: none; } .lon-paminn.akut { background: color-mix(in srgb, var(--pv-bad, #cf4a3a) 10%, transparent); }
 /* v222 · menyhöjden gäller även i mörkt läge (en äldre regel för html[data-ck="dark"] gav 86 px) */
 html[data-ck]:root { --nav-h: 46px; }
+/* v224 · hero med två sidor: Månad och Idag (svep, prickar, auto-läge) */
+.pv-hem { position: relative; }
+.pv-pager { display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; transition: height .25s ease; align-items: flex-start; }
+.pv-pager::-webkit-scrollbar { display: none; }
+.pv-pg { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; }
+.pv-dots { position: absolute; top: 2px; right: 0; display: flex; gap: 6px; z-index: 2; }
+.pv-dots button { position: relative; width: 6px; height: 6px; padding: 0; border: 0; border-radius: 99px; background: var(--pv-hair); transition: width .25s ease, background .25s ease; }
+.pv-dots button::after { content: ""; position: absolute; inset: -12px -5px; }
+.pv-dots button.on { width: 16px; background: var(--pv-gold); }
+.pv-hint { margin: 8px 0 0; text-align: center; font: 400 11px var(--f-ui); color: var(--pv-mu); }
+.pv-dagrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.pv-dagl { min-width: 0; }
+.pv-huge-s { font-size: clamp(44px, 7.2vh, 60px) !important; }
+.pv-dagl .pv-sub { line-height: 1.5; }
+.pv-ring { position: relative; flex: none; width: 112px; height: 112px; margin-top: 10px; }
+.pv-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.pv-ring .rb { fill: none; stroke: var(--pv-hair); stroke-width: 9; }
+.pv-ring .rf { fill: none; stroke: url(#pvRg); stroke-width: 9; stroke-linecap: round; transition: stroke-dasharray .6s ease; }
+.pv-ring .rt { stroke: var(--pv-tx); stroke-width: 2; opacity: .7; }
+.pv-ring b { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; font: 300 26px var(--f-ui); letter-spacing: -.04em; color: var(--pv-tx); }
+.pv-ring b small { display: block; margin-top: 1px; font: 500 9.5px var(--f-ui); letter-spacing: .1em; text-transform: uppercase; color: var(--pv-mu); }
+html[data-ck] body .pv-dots button { width: 6px !important; height: 6px !important; min-width: 0 !important; min-height: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 99px !important; background: color-mix(in srgb, var(--pv-mu) 40%, transparent) !important; box-shadow: none !important; }
+html[data-ck] body .pv-dots button.on { width: 16px !important; background: var(--pv-gold) !important; }

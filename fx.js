@@ -252,6 +252,7 @@
     const igen = vyId === vy0; v.classList.toggle('nt', igen);
     v.innerHTML = html;
     if (vyId !== vy0) { v.classList.remove('in'); void v.offsetWidth; v.classList.add('in'); vy0 = vyId; }
+    heroPos();
     const big = $('fx-big'); if (big) rakna(big, +big.dataset.v || 0, n => Math.round(n) + ' %');
     document.querySelectorAll('.fx-fill').forEach(f => { const w = f.dataset.w; requestAnimationFrame(() => { f.style.width = w + '%'; }); });
     document.querySelectorAll('.fx-rc').forEach(c => { const d = c.dataset.d; requestAnimationFrame(() => { c.style.strokeDasharray = d; }); });
@@ -363,6 +364,33 @@
     if (kvar <= 0) return 'pågår';
     return 'om ' + (kvar >= 60 ? Math.floor(kvar / 60) + ' h ' : '') + (kvar % 60) + ' min';
   }
+  // ---- hero med två sidor: Månad och Idag ----
+  // Auto: Idag medan passet pågår, annars Månad. Svep, tryck på en prick eller på siffran byter.
+  // Eget val gäller tills appen stängs, sedan väljer appen själv igen.
+  let heroSida = 'man', heroEget = false, heroTips = false, heroTimer = null;
+  try { const n = +localStorage.getItem('sf_hero_tips') || 0; if (n < 3) { heroTips = true; localStorage.setItem('sf_hero_tips', String(n + 1)); } } catch (e) {}
+  function heroUppdatera(pager, sida, mjuk) {
+    if (!pager) return; const idx = sida === 'dag' ? 1 : 0, pg = pager.children[idx];
+    if (pg) { pager.style.height = pg.offsetHeight + 'px'; pager.scrollTo({ left: idx * pager.clientWidth, behavior: mjuk ? 'smooth' : 'auto' }); }
+    document.querySelectorAll('.pv-dots button').forEach(b => b.classList.toggle('on', b.dataset.s === sida));
+    const h = document.querySelector('.pv-hint'); if (h) h.textContent = 'Svep för ' + (sida === 'man' ? 'Idag' : 'Månad');
+  }
+  window.fxHero = function (till) {
+    heroSida = till === 'man' || till === 'dag' ? till : (heroSida === 'dag' ? 'man' : 'dag'); heroEget = true;
+    heroUppdatera(document.querySelector('.pv-pager'), heroSida, true);
+  };
+  function heroPos() { const pg = document.querySelector('.pv-pager'); if (pg) heroUppdatera(pg, pg.dataset.sida, false); }
+  document.addEventListener('scroll', e => {
+    const pg = e.target; if (!pg || !pg.classList || !pg.classList.contains('pv-pager')) return;
+    clearTimeout(heroTimer); heroTimer = setTimeout(() => {
+      const sida = Math.round(pg.scrollLeft / Math.max(1, pg.clientWidth)) >= 1 ? 'dag' : 'man';
+      if (sida !== heroSida) { heroSida = sida; heroEget = true; }
+      pg.dataset.sida = sida; const sp = pg.children[sida === 'dag' ? 1 : 0]; if (sp) pg.style.height = sp.offsetHeight + 'px';
+      document.querySelectorAll('.pv-dots button').forEach(b => b.classList.toggle('on', b.dataset.s === sida));
+      const h = document.querySelector('.pv-hint'); if (h) h.textContent = 'Svep för ' + (sida === 'man' ? 'Idag' : 'Månad');
+    }, 90);
+  }, true);
+
   function idag(k, m) {
     const v = malVy(k), o = db.d[k] || {}, p = uiPass(k), tid = uiTidKvar(k), d = dateOf(k);
     const arIdag = d.getTime() === realToday.getTime();
@@ -421,6 +449,26 @@
     if (mklar) { mkan = `Redan <b>${kk(m.salt)}</b>, prognos ${kk(m.prognos)}.`; mmast = m.nasta && m.kravNasta ? `<b>${kk(m.kravNasta)} per pass</b> för ${m.nasta.pct} % bonus.` : 'Du är på högsta nivån.'; }
     else if (isNu) { mkan = `Prognos <b>${kk(m.prognos)}</b> · ${reach ? `räcker till <b>${reach.pct} % bonus</b>` : 'under bonusnivå'}.`; mmast = m.nasta && m.kravNasta ? `<b>${kk(m.kravNasta)} per pass</b> i ${m.rW} pass för ${m.nasta.pct} % bonus.` : (m.krav ? `<b>${kk(m.krav)} per pass</b> för målet.` : 'Inga pass kvar.'); }
     else { mkan = `Slutade på <b>${kk(m.salt)}</b> (${pc(mf)} av målet).`; mmast = m.nu ? `Bonusnivå: <b>${m.nu.pct} %</b>.` : 'Ingen bonusnivå nådd.'; }
+    // ---- Idag-sidan i hero ----
+    const dKort = o.abs ? esc(String(o.abs).split(' ')[0]) : null;
+    const tidTxt = t => t >= 60 ? Math.floor(t / 60) + ' h ' + String(Math.round(t % 60)).padStart(2, '0') : Math.round(t) + ' min';
+    const ddiff = mal && arIdag && p && fp != null && !klar ? v.salt - v.bas * fp : null, dfas = ddiff != null && ddiff >= -v.bas * .03;
+    const behovs = mal && !klar && tid > 0 ? kvar / (tid / 60) : null;
+    const dEy = arIdag ? 'Sålt idag' : 'Sålt ' + DAG[d.getDay()].toLowerCase() + ' ' + d.getDate();
+    const dSub = o.abs ? 'frånvaro, ingen försäljning väntas'
+      : !mal ? (v.salt > 0 ? 'inget dagsmål' : (p ? 'inget mål' : 'ledig'))
+      : klar ? `dagsmålet nått · <em class="ok">+${kk(v.salt - v.bas)} över</em>`
+      : `av ${kr(v.bas)} kr · ${pc(fs)}` + (ddiff != null ? `<br><em class="${dfas ? 'ok' : 'am'}">${dfas ? 'i fas' + (ddiff > 0 ? ' +' + kk(ddiff) : '') : kk(Math.abs(ddiff)) + ' efter tempot'}</em>` : '');
+    const RR = 52, RC = 2 * Math.PI * RR;
+    const ringH = mal && !o.abs ? `<div class="pv-ring"><svg viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="pvRg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#d6b46a"/><stop offset="1" stop-color="#a8823a"/></linearGradient></defs><circle cx="60" cy="60" r="${RR}" class="rb"/><circle cx="60" cy="60" r="${RR}" class="rf" stroke-dasharray="${(RC * Math.min(1, fs)).toFixed(1)} ${RC.toFixed(1)}"/>${arIdag && p && fp != null && !klar ? `<line x1="60" y1="3" x2="60" y2="15" class="rt" transform="rotate(${(360 * Math.min(1, fp)).toFixed(1)} 60 60)"/>` : ''}</svg><b>${Math.round(fs * 100)} %<small>av dagsmål</small></b></div>` : '';
+    const dagSida = `<div class="pv-dagrow"><div class="pv-dagl"><div class="pv-ey">${dEy}</div><div class="pv-huge pv-huge-s" onclick="fxHero()">${dKort || kr(v.salt)}${dKort ? '' : '<small>kr</small>'}</div><div class="pv-sub">${dSub}</div></div>${ringH}</div>
+        <div class="pv-trio">
+          <div><span>${o.abs || !mal ? 'Idag' : klar ? 'Dagsmål' : 'Kvar idag'}</span><b>${o.abs ? dKort : mal ? (klar ? 'Klart' : kk(kvar)) : '—'}</b><small>${o.abs ? 'frånvaro' : !mal ? (p ? 'inget mål' : 'ledig') : klar ? '+' + kk(v.salt - v.bas) + ' över' : 'av ' + kk(v.bas)}</small></div>
+          <div><span>Per timme</span><b>${speed != null ? kk(speed) : '—'}</b><small>${behovs != null ? 'behövs ' + kk(behovs) : speed != null ? 'din takt' : (arIdag && p ? 'passet har precis börjat' : '')}</small></div>
+          <div><span>Tid kvar</span><b>${p ? (arIdag ? (tid > 0 ? tidTxt(tid) : 'Slut') : p.start + '–' + p.slut) : '—'}</b><small>${p ? (arIdag ? 'slut ' + p.slut : 'pass') : 'inget pass'}</small></div>
+        </div>`;
+    const heroVal = heroEget ? heroSida : ((arIdag && p && !o.abs && mm >= p.a && mm <= p.b) ? 'dag' : 'man');
+    if (!heroEget) heroSida = heroVal;
     // ---- rutor ----
     let np = null;
     // dagens pass räknas som "nästa" ända tills det börjar
@@ -443,8 +491,10 @@
     const legend = `<div class="fx-leg"><span><i class="ok"></i>nått</span><span><i class="miss"></i>ej nått</span><span><i class="vab"></i>VAB</span><span><i class="fl"></i>FL</span><span><i class="chg"></i>ändrad tid</span><span>${ic('key')}stänger</span></div>`;
     return `
       <section class="pv-hem">
+        <div class="pv-dots" role="tablist"><button type="button" role="tab" data-s="man" class="${heroVal === 'man' ? 'on' : ''}" onclick="fxHero('man')" aria-label="Månaden"></button><button type="button" role="tab" data-s="dag" class="${heroVal === 'dag' ? 'on' : ''}" onclick="fxHero('dag')" aria-label="Idag"></button></div>
+        <div class="pv-pager" data-sida="${heroVal}"><div class="pv-pg" data-pg="man">
         <div class="pv-ey">${mklar ? 'Över målet' : 'Kvar till målet'}</div>
-        <div class="pv-huge">${mklar ? '+' + kr(m.salt - m.mal) : kr(Math.max(0, m.mal - m.salt))}<small>kr</small></div>
+        <div class="pv-huge" onclick="fxHero()">${mklar ? '+' + kr(m.salt - m.mal) : kr(Math.max(0, m.mal - m.salt))}<small>kr</small></div>
         <div class="pv-sub">${kr(m.salt)} av ${kr(m.mal)} kr${isNu && !mklar && m.mal > 0 ? ` · <em class="${mfas ? 'ok' : 'am'}">${mfas ? 'i fas' + (mdiff > 0 ? ' +' + kk(mdiff) : '') : kk(Math.abs(mdiff)) + ' efter tempot'}</em>` : ''}</div>
         <button type="button" class="pv-track" onclick="fxSlot()" aria-label="Visa bonusnivåerna"><i class="fx-fill" data-w="${(Math.min(1, mf) * 100).toFixed(1)}"></i>${isNu && !mklar ? `<u style="left:${(Math.min(1, mfp) * 100).toFixed(1)}%"></u>` : ''}<s style="left:${(Math.min(1, mf) * 100).toFixed(1)}%"></s></button>
         <div class="pv-ticks"><span>0</span><span>${vald && Number(vald.min) === Number(m.mal) ? `Bonus ${vald.pct} % vid ${kr(vald.min)}` : `Mål ${kr(m.mal)}`}</span></div>
@@ -452,7 +502,8 @@
           <div><span>${o.abs || !mal ? 'Idag' : klar ? 'Dagsmål' : 'Kvar idag'}</span><b>${o.abs ? esc(String(o.abs).split(' ')[0]) : mal ? (klar ? 'Klart' : kk(kvar)) : '—'}</b><small>${o.abs ? 'frånvaro' : !mal ? (p ? 'inget mål' : 'ledig') : klar ? '+' + kk(v.salt - v.bas) + ' över' : 'av ' + kk(v.bas) + ' · ' + pc(fs)}</small></div>
           <div><span>Per pass</span><b>${mklar ? kk(m.avg || 0) : m.krav != null ? kk(m.krav) : '—'}</b><small>${mklar ? 'snitt' : m.krav != null ? 'snitt ' + pc(m.avg ? m.avg / m.krav : 0) : 'inga pass kvar'}</small></div>
           <div><span>Prognos</span><b>${kk(m.prognos)}</b><small>${m.mal > 0 ? (m.prognos >= m.mal ? kk(m.prognos - m.mal) + ' över' : kk(m.mal - m.prognos) + ' under') : ''}</small></div>
-        </div>
+        </div></div><div class="pv-pg" data-pg="dag">${dagSida}</div></div>
+        ${heroTips ? `<div class="pv-hint">Svep för ${heroVal === 'man' ? 'Idag' : 'Månad'}</div>` : ''}
         ${np ? `<button type="button" class="pv-pass" onclick="fxDag('${np.k}')"><span class="l"><small>Nästa pass${np.d.getTime() === realToday.getTime() ? ' · ' + tillStart(np.q.start) : ''}</small><b>${np.d.getTime() === realToday.getTime() ? 'Idag' : DAG[np.d.getDay()].slice(0, 3) + ' ' + np.d.getDate() + ' ' + MAN[np.d.getMonth()].slice(0, 3)} ${String(np.q.start).slice(0, 5)}–${String(np.q.end || '').slice(0, 5)}</b></span><span class="r"><small>dagsmål</small><b>${np.mal ? kr(np.mal) : '—'}</b></span></button>` : `<div class="pv-pass"><span class="l"><small>Nästa pass</small><b>Inget i schemat</b></span></div>`}
       </section>
       <section class="fx-wk2${slot ? ' b' : ''}" id="fx-slot">

@@ -370,8 +370,12 @@
   let heroSida = 'man', heroEget = false, heroTips = false, heroTimer = null;
   try { const n = +localStorage.getItem('sf_hero_tips') || 0; if (n < 3) { heroTips = true; localStorage.setItem('sf_hero_tips', String(n + 1)); } } catch (e) {}
   function heroUppdatera(pager, sida, mjuk) {
-    if (!pager) return; const idx = sida === 'dag' ? 1 : 0, pg = pager.children[idx];
-    if (pg) { pager.style.height = pg.offsetHeight + 'px'; pager.scrollTo({ left: idx * pager.clientWidth, behavior: mjuk ? 'smooth' : 'auto' }); }
+    if (!pager) return; const idx = sida === 'dag' ? 1 : 0, sidor = [...pager.children];
+    // båda sidorna får samma höjd (den högsta), så inget under flyttar sig när du byter sida
+    sidor.forEach(g => { g.style.minHeight = '0'; });
+    const hh = Math.max(...sidor.map(g => g.offsetHeight));
+    sidor.forEach(g => { g.style.minHeight = hh + 'px'; }); pager.style.height = hh + 'px';
+    pager.scrollTo({ left: idx * pager.clientWidth, behavior: mjuk ? 'smooth' : 'auto' });
     document.querySelectorAll('.pv-dots button').forEach(b => b.classList.toggle('on', b.dataset.s === sida));
     const h = document.querySelector('.pv-hint'); if (h) h.textContent = 'Svep för ' + (sida === 'man' ? 'Idag' : 'Månad');
   }
@@ -385,7 +389,7 @@
     clearTimeout(heroTimer); heroTimer = setTimeout(() => {
       const sida = Math.round(pg.scrollLeft / Math.max(1, pg.clientWidth)) >= 1 ? 'dag' : 'man';
       if (sida !== heroSida) { heroSida = sida; heroEget = true; }
-      pg.dataset.sida = sida; const sp = pg.children[sida === 'dag' ? 1 : 0]; if (sp) pg.style.height = sp.offsetHeight + 'px';
+      pg.dataset.sida = sida;
       document.querySelectorAll('.pv-dots button').forEach(b => b.classList.toggle('on', b.dataset.s === sida));
       const h = document.querySelector('.pv-hint'); if (h) h.textContent = 'Svep för ' + (sida === 'man' ? 'Idag' : 'Månad');
     }, 90);
@@ -461,7 +465,8 @@
       : `av ${kr(v.bas)} kr · ${pc(fs)}` + (ddiff != null ? `<br><em class="${dfas ? 'ok' : 'am'}">${dfas ? 'i fas' + (ddiff > 0 ? ' +' + kk(ddiff) : '') : kk(Math.abs(ddiff)) + ' efter tempot'}</em>` : '');
     const RR = 52, RC = 2 * Math.PI * RR;
     const ringH = mal && !o.abs ? `<div class="pv-ring"><svg viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="pvRg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#d6b46a"/><stop offset="1" stop-color="#a8823a"/></linearGradient></defs><circle cx="60" cy="60" r="${RR}" class="rb"/><circle cx="60" cy="60" r="${RR}" class="rf" stroke-dasharray="${(RC * Math.min(1, fs)).toFixed(1)} ${RC.toFixed(1)}"/>${arIdag && p && fp != null && !klar ? `<line x1="60" y1="3" x2="60" y2="15" class="rt" transform="rotate(${(360 * Math.min(1, fp)).toFixed(1)} 60 60)"/>` : ''}</svg><b>${Math.round(fs * 100)} %<small>av dagsmål</small></b></div>` : '';
-    const dagSida = `<div class="pv-dagrow"><div class="pv-dagl"><div class="pv-ey">${dEy}</div><div class="pv-huge pv-huge-s" onclick="fxHero()">${dKort || kr(v.salt)}${dKort ? '' : '<small>kr</small>'}</div><div class="pv-sub">${dSub}</div></div>${ringH}</div>
+    const dLang = !dKort && kr(v.salt).length > 6;
+    const dagSida = `<div class="pv-ey">${dEy}</div><div class="pv-dagrow"><div class="pv-dagl"><div class="pv-huge${dLang ? ' pv-huge-s' : ''}" onclick="fxHero()">${dKort || kr(v.salt)}${dKort ? '' : '<small>kr</small>'}</div><div class="pv-sub">${dSub}</div></div>${ringH}</div>
         <div class="pv-trio">
           <div><span>${o.abs || !mal ? 'Idag' : klar ? 'Dagsmål' : 'Kvar idag'}</span><b>${o.abs ? dKort : mal ? (klar ? 'Klart' : kk(kvar)) : '—'}</b><small>${o.abs ? 'frånvaro' : !mal ? (p ? 'inget mål' : 'ledig') : klar ? '+' + kk(v.salt - v.bas) + ' över' : 'av ' + kk(v.bas)}</small></div>
           <div><span>Per timme</span><b>${speed != null ? kk(speed) : '—'}</b><small>${behovs != null ? 'behövs ' + kk(behovs) : speed != null ? 'din takt' : (arIdag && p ? 'passet har precis börjat' : '')}</small></div>

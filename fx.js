@@ -383,7 +383,17 @@
     heroSida = till === 'man' || till === 'dag' ? till : (heroSida === 'dag' ? 'man' : 'dag'); heroEget = true;
     heroUppdatera(document.querySelector('.pv-pager'), heroSida, true);
   };
-  function heroPos() { const pg = document.querySelector('.pv-pager'); if (pg) heroUppdatera(pg, pg.dataset.sida, false); }
+  // Siffran på Idag-sidan krymper tills den ryms bredvid ringen (annars går den in under ringen)
+  function heroPassa() {
+    document.querySelectorAll('.pv-pg[data-pg=dag] .pv-dagl').forEach(l => {
+      const h = l.querySelector('.pv-huge'); if (!h) return;
+      h.style.fontSize = ''; let fs = parseFloat(getComputedStyle(h).fontSize) || 60;
+      while (h.scrollWidth > l.clientWidth + 1 && fs > 30) { fs -= 3; h.style.fontSize = fs + 'px'; }
+    });
+  }
+  function heroPos() { const pg = document.querySelector('.pv-pager'); if (pg) { heroPassa(); heroUppdatera(pg, pg.dataset.sida, false); } }
+  window.addEventListener('resize', () => { clearTimeout(heroTimer); heroTimer = setTimeout(heroPos, 150); });
+  try { document.fonts && document.fonts.ready.then(() => heroPos()); } catch (e) {}
   document.addEventListener('scroll', e => {
     const pg = e.target; if (!pg || !pg.classList || !pg.classList.contains('pv-pager')) return;
     clearTimeout(heroTimer); heroTimer = setTimeout(() => {
@@ -465,7 +475,7 @@
       : `av ${kr(v.bas)} kr · ${pc(fs)}` + (ddiff != null ? `<br><em class="${dfas ? 'ok' : 'am'}">${dfas ? 'i fas' + (ddiff > 0 ? ' +' + kk(ddiff) : '') : kk(Math.abs(ddiff)) + ' efter tempot'}</em>` : '');
     const RR = 52, RC = 2 * Math.PI * RR;
     const ringH = mal && !o.abs ? `<div class="pv-ring"><svg viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="pvRg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#d6b46a"/><stop offset="1" stop-color="#a8823a"/></linearGradient></defs><circle cx="60" cy="60" r="${RR}" class="rb"/><circle cx="60" cy="60" r="${RR}" class="rf" stroke-dasharray="${(RC * Math.min(1, fs)).toFixed(1)} ${RC.toFixed(1)}"/>${arIdag && p && fp != null && !klar ? `<line x1="60" y1="3" x2="60" y2="15" class="rt" transform="rotate(${(360 * Math.min(1, fp)).toFixed(1)} 60 60)"/>` : ''}</svg><b>${Math.round(fs * 100)} %<small>av dagsmål</small></b></div>` : '';
-    const dLang = !dKort && kr(v.salt).length > 6;
+    const dLang = false;
     const dagSida = `<div class="pv-ey">${dEy}</div><div class="pv-dagrow"><div class="pv-dagl"><div class="pv-huge${dLang ? ' pv-huge-s' : ''}" onclick="fxHero()">${dKort || kr(v.salt)}${dKort ? '' : '<small>kr</small>'}</div><div class="pv-sub">${dSub}</div></div>${ringH}</div>
         <div class="pv-trio">
           <div><span>${o.abs || !mal ? 'Idag' : klar ? 'Dagsmål' : 'Kvar idag'}</span><b>${o.abs ? dKort : mal ? (klar ? 'Klart' : kk(kvar)) : '—'}</b><small>${o.abs ? 'frånvaro' : !mal ? (p ? 'inget mål' : 'ledig') : klar ? '+' + kk(v.salt - v.bas) + ' över' : 'av ' + kk(v.bas)}</small></div>

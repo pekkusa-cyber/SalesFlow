@@ -509,3 +509,7 @@ html[data-ck]:root { --nav-h: 46px; }
 .pv-ring b small { display: block; margin-top: 1px; font: 500 9.5px var(--f-ui); letter-spacing: .1em; text-transform: uppercase; color: var(--pv-mu); }
 html[data-ck] body .pv-dots button { width: 6px !important; height: 6px !important; min-width: 0 !important; min-height: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 99px !important; background: color-mix(in srgb, var(--pv-mu) 40%, transparent) !important; box-shadow: none !important; }
 html[data-ck] body .pv-dots button.on { width: 16px !important; background: var(--pv-gold) !important; }
+/* v227 · Idag-sidan: texten bredvid ringen får aldrig gå in under den */
+.pv-dagl { flex: 1 1 0; min-width: 0; }
+.pv-dagl .pv-huge { white-space: nowrap; }
+.pv-dagl .pv-sub { overflow-wrap: anywhere; }

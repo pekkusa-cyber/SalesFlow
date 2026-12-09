@@ -370,25 +370,38 @@
   let heroSida = 'man', heroEget = false, heroTips = false, heroTimer = null;
   try { const n = +localStorage.getItem('sf_hero_tips') || 0; if (n < 3) { heroTips = true; localStorage.setItem('sf_hero_tips', String(n + 1)); } } catch (e) {}
   function heroUppdatera(pager, sida, mjuk) {
-    if (!pager) return; const idx = sida === 'dag' ? 1 : 0, sidor = [...pager.children];
+    if (!pager) return; const idx = sida === 'dag' ? 1 : 0, sidor = [...pager.children], hem = pager.closest('.pv-hem');
+    const wk = document.querySelector('.fx-wk2'), kn = document.getElementById('fx-cta');
     // båda sidorna får samma höjd (den högsta), så inget under flyttar sig när du byter sida
-    sidor.forEach(g => { g.style.minHeight = '0'; });
-    const hh = Math.max(...sidor.map(g => g.offsetHeight));
-    sidor.forEach(g => { g.style.minHeight = hh + 'px'; }); pager.style.height = hh + 'px';
+    const natur = () => { sidor.forEach(g => { g.style.minHeight = '0'; }); const h = Math.max(...sidor.map(g => g.offsetHeight)); sidor.forEach(g => { g.style.minHeight = h + 'px'; }); pager.style.height = h + 'px'; return h; };
+    const lucka = () => (wk && kn) ? kn.getBoundingClientRect().top - wk.getBoundingClientRect().bottom - 24 : 999;
+    if (hem) hem.classList.remove('k1', 'k2');
+    pager.style.setProperty('--hx', '0px'); pager.style.setProperty('--rg', '112px');
+    heroPassa(); let hh = natur(), fri = lucka(), tajt = false;
+    // Trångt: kortet drar ihop sig (mindre ring och siffra) innan äldre kompakteringen tvingas gömma saker
+    for (const [k, rg] of [['k1', '92px'], ['k2', '76px']]) {
+      if (fri >= 0 || !hem) break;
+      hem.classList.add(k); tajt = true; pager.style.setProperty('--rg', rg); heroPassa(); hh = natur(); fri = lucka();
+    }
+    // Ledigt utrymme mellan veckan och knappen: kortet får ta det
+    const E = tajt ? 0 : Math.max(0, Math.min(110, Math.round(fri)));
+    if (E > 4) { sidor.forEach(g => { g.style.minHeight = (hh + E) + 'px'; }); pager.style.height = (hh + E) + 'px'; pager.style.setProperty('--hx', E + 'px'); pager.style.setProperty('--rg', Math.min(150, 112 + Math.round(E * .45)) + 'px'); }
+    heroPassa();   // ringen kan ha ändrat storlek: anpassa siffran en gång till
     pager.scrollTo({ left: idx * pager.clientWidth, behavior: mjuk ? 'smooth' : 'auto' });
     document.querySelectorAll('.pv-dots button').forEach(b => b.classList.toggle('on', b.dataset.s === sida));
-    const h = document.querySelector('.pv-hint'); if (h) h.textContent = 'Svep för ' + (sida === 'man' ? 'Idag' : 'Månad');
+    const hn = document.querySelector('.pv-hint'); if (hn) hn.textContent = 'Svep för ' + (sida === 'man' ? 'Idag' : 'Månad');
   }
+
   window.fxHero = function (till) {
     heroSida = till === 'man' || till === 'dag' ? till : (heroSida === 'dag' ? 'man' : 'dag'); heroEget = true;
     heroUppdatera(document.querySelector('.pv-pager'), heroSida, true);
   };
   // Siffran på Idag-sidan krymper tills den ryms bredvid ringen (annars går den in under ringen)
   function heroPassa() {
-    document.querySelectorAll('.pv-pg[data-pg=dag] .pv-dagl').forEach(l => {
+    document.querySelectorAll('.pv-pg .pv-dagl').forEach(l => {
       const h = l.querySelector('.pv-huge'); if (!h) return;
-      h.style.fontSize = ''; let fs = parseFloat(getComputedStyle(h).fontSize) || 60;
-      while (h.scrollWidth > l.clientWidth + 1 && fs > 30) { fs -= 3; h.style.fontSize = fs + 'px'; }
+      h.style.removeProperty('font-size'); let fs = parseFloat(getComputedStyle(h).fontSize) || 60;
+      while (h.scrollWidth > l.clientWidth + 1 && fs > 30) { fs -= 3; h.style.setProperty('font-size', fs + 'px', 'important'); }
     });
   }
   function heroPos() { const pg = document.querySelector('.pv-pager'); if (pg) { heroPassa(); heroUppdatera(pg, pg.dataset.sida, false); } }
@@ -474,7 +487,9 @@
       : klar ? `dagsmålet nått · <em class="ok">+${kk(v.salt - v.bas)} över</em>`
       : `av ${kr(v.bas)} kr · ${pc(fs)}` + (ddiff != null ? `<br><em class="${dfas ? 'ok' : 'am'}">${dfas ? 'i fas' + (ddiff > 0 ? ' +' + kk(ddiff) : '') : kk(Math.abs(ddiff)) + ' efter tempot'}</em>` : '');
     const RR = 52, RC = 2 * Math.PI * RR;
-    const ringH = mal && !o.abs ? `<div class="pv-ring"><svg viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="pvRg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#d6b46a"/><stop offset="1" stop-color="#a8823a"/></linearGradient></defs><circle cx="60" cy="60" r="${RR}" class="rb"/><circle cx="60" cy="60" r="${RR}" class="rf" stroke-dasharray="${(RC * Math.min(1, fs)).toFixed(1)} ${RC.toFixed(1)}"/>${arIdag && p && fp != null && !klar ? `<line x1="60" y1="3" x2="60" y2="15" class="rt" transform="rotate(${(360 * Math.min(1, fp)).toFixed(1)} 60 60)"/>` : ''}</svg><b>${Math.round(fs * 100)} %<small>av dagsmål</small></b></div>` : '';
+    const ringSvg = (gid, frac, tick, mitt, etikett) => `<div class="pv-ring"><svg viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="${gid}" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#d6b46a"/><stop offset="1" stop-color="#a8823a"/></linearGradient></defs><circle cx="60" cy="60" r="${RR}" class="rb"/><circle cx="60" cy="60" r="${RR}" class="rf" stroke="url(#${gid})" stroke-dasharray="${(RC * Math.max(0, Math.min(1, frac))).toFixed(1)} ${RC.toFixed(1)}"/>${tick != null ? `<line x1="60" y1="3" x2="60" y2="15" class="rt" transform="rotate(${(360 * Math.max(0, Math.min(1, tick))).toFixed(1)} 60 60)"/>` : ''}</svg><b>${mitt}<small>${etikett}</small></b></div>`;
+    const ringH = mal && !o.abs ? ringSvg('pvRg', fs, arIdag && p && fp != null && !klar ? fp : null, Math.round(fs * 100) + ' %', 'av dagsmål') : '';
+    const ringM = m.mal > 0 ? ringSvg('pvRm', mf, isNu && !mklar ? mfp : null, Math.round(mf * 100) + ' %', 'av månadsmål') : '';
     const dLang = false;
     const dagSida = `<div class="pv-ey">${dEy}</div><div class="pv-dagrow"><div class="pv-dagl"><div class="pv-huge${dLang ? ' pv-huge-s' : ''}" onclick="fxHero()">${dKort || kr(v.salt)}${dKort ? '' : '<small>kr</small>'}</div><div class="pv-sub">${dSub}</div></div>${ringH}</div>
         <div class="pv-trio">
@@ -509,10 +524,10 @@
         <div class="pv-dots" role="tablist"><button type="button" role="tab" data-s="man" class="${heroVal === 'man' ? 'on' : ''}" onclick="fxHero('man')" aria-label="Månaden"></button><button type="button" role="tab" data-s="dag" class="${heroVal === 'dag' ? 'on' : ''}" onclick="fxHero('dag')" aria-label="Idag"></button></div>
         <div class="pv-pager" data-sida="${heroVal}"><div class="pv-pg" data-pg="man">
         <div class="pv-ey">${mklar ? 'Över målet' : 'Kvar till målet'}</div>
-        <div class="pv-huge" onclick="fxHero()">${mklar ? '+' + kr(m.salt - m.mal) : kr(Math.max(0, m.mal - m.salt))}<small>kr</small></div>
-        <div class="pv-sub">${kr(m.salt)} av ${kr(m.mal)} kr${isNu && !mklar && m.mal > 0 ? ` · <em class="${mfas ? 'ok' : 'am'}">${mfas ? 'i fas' + (mdiff > 0 ? ' +' + kk(mdiff) : '') : kk(Math.abs(mdiff)) + ' efter tempot'}</em>` : ''}</div>
-        <button type="button" class="pv-track" onclick="fxSlot()" aria-label="Visa bonusnivåerna"><i class="fx-fill" data-w="${(Math.min(1, mf) * 100).toFixed(1)}"></i>${isNu && !mklar ? `<u style="left:${(Math.min(1, mfp) * 100).toFixed(1)}%"></u>` : ''}<s style="left:${(Math.min(1, mf) * 100).toFixed(1)}%"></s></button>
-        <div class="pv-ticks"><span>0</span><span>${vald && Number(vald.min) === Number(m.mal) ? `Bonus ${vald.pct} % vid ${kr(vald.min)}` : `Mål ${kr(m.mal)}`}</span></div>
+        <div class="pv-dagrow"><div class="pv-dagl"><div class="pv-huge" onclick="fxHero()">${mklar ? '+' + kr(m.salt - m.mal) : kr(Math.max(0, m.mal - m.salt))}<small>kr</small></div>
+        <div class="pv-sub">${kr(m.salt)} av ${kr(m.mal)} kr${isNu && !mklar && m.mal > 0 ? ` · <em class="${mfas ? 'ok' : 'am'}">${mfas ? 'i fas' + (mdiff > 0 ? ' +' + kk(mdiff) : '') : kk(Math.abs(mdiff)) + ' efter tempot'}</em>` : ''}</div></div>${ringM}</div>
+        <div class="pv-trk"><button type="button" class="pv-track" onclick="fxSlot()" aria-label="Visa bonusnivåerna"><i class="fx-fill" data-w="${(Math.min(1, mf) * 100).toFixed(1)}"></i>${isNu && !mklar ? `<u style="left:${(Math.min(1, mfp) * 100).toFixed(1)}%"></u>` : ''}<s style="left:${(Math.min(1, mf) * 100).toFixed(1)}%"></s></button>
+        <div class="pv-ticks"><span>0</span><span>${vald && Number(vald.min) === Number(m.mal) ? `Bonus ${vald.pct} % vid ${kr(vald.min)}` : `Mål ${kr(m.mal)}`}</span></div></div>
         <div class="pv-trio">
           <div><span>${o.abs || !mal ? 'Idag' : klar ? 'Dagsmål' : 'Kvar idag'}</span><b>${o.abs ? esc(String(o.abs).split(' ')[0]) : mal ? (klar ? 'Klart' : kk(kvar)) : '—'}</b><small>${o.abs ? 'frånvaro' : !mal ? (p ? 'inget mål' : 'ledig') : klar ? '+' + kk(v.salt - v.bas) + ' över' : 'av ' + kk(v.bas) + ' · ' + pc(fs)}</small></div>
           <div><span>Per pass</span><b>${mklar ? kk(m.avg || 0) : m.krav != null ? kk(m.krav) : '—'}</b><small>${mklar ? 'snitt' : m.krav != null ? 'snitt ' + pc(m.avg ? m.avg / m.krav : 0) : 'inga pass kvar'}</small></div>

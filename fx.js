@@ -384,8 +384,8 @@
       hem.classList.add(k); tajt = true; pager.style.setProperty('--rg', rg); heroPassa(); hh = natur(); fri = lucka();
     }
     // Ledigt utrymme mellan veckan och knappen: kortet får ta det
-    const E = tajt ? 0 : Math.max(0, Math.min(110, Math.round(fri)));
-    if (E > 4) { sidor.forEach(g => { g.style.minHeight = (hh + E) + 'px'; }); pager.style.height = (hh + E) + 'px'; pager.style.setProperty('--hx', E + 'px'); pager.style.setProperty('--rg', Math.min(150, 112 + Math.round(E * .45)) + 'px'); }
+    const E = tajt ? 0 : Math.max(0, Math.min(150, Math.round(fri)));
+    if (E > 4) { sidor.forEach(g => { g.style.minHeight = (hh + E) + 'px'; }); pager.style.height = (hh + E) + 'px'; pager.style.setProperty('--hx', E + 'px'); pager.style.setProperty('--rg', Math.min(156, 112 + Math.round(E * .35)) + 'px'); }
     heroPassa();   // ringen kan ha ändrat storlek: anpassa siffran en gång till
     pager.scrollTo({ left: idx * pager.clientWidth, behavior: mjuk ? 'smooth' : 'auto' });
     document.querySelectorAll('.pv-dots button').forEach(b => b.classList.toggle('on', b.dataset.s === sida));
@@ -407,6 +407,26 @@
   function heroPos() { const pg = document.querySelector('.pv-pager'); if (pg) { heroPassa(); heroUppdatera(pg, pg.dataset.sida, false); } }
   window.addEventListener('resize', () => { clearTimeout(heroTimer); heroTimer = setTimeout(heroPos, 150); });
   try { document.fonts && document.fonts.ready.then(() => heroPos()); } catch (e) {}
+  // Vakt: kortets mått räknas om vid alla tillfällen då layouten kan ha ändrats utan att sidan ritats om
+  // (flikbyte, fokusläget stängs, appen kommer tillbaka från bakgrunden, typsnitt laddas klart, skärmen ändrar storlek).
+  // Annars kan ett gammalt mått ligga kvar en stund och ringen eller texten blir fel.
+  const heroKlar = () => { const pg = document.querySelector('.pv-pager'); return pg && pg.offsetParent && !document.hidden ? pg : null; };
+  const heroVakt = () => { clearTimeout(heroVakt.t); heroVakt.t = setTimeout(() => { if (heroKlar() && !heroRor) heroPos(); }, 140); };
+  let heroRor = false;
+  document.addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('.pv-pager')) heroRor = true; }, true);
+  document.addEventListener('pointerup', () => { setTimeout(() => { heroRor = false; }, 300); }, true);
+  document.addEventListener('visibilitychange', heroVakt); window.addEventListener('pageshow', heroVakt); window.addEventListener('focus', heroVakt);
+  try { document.fonts && document.fonts.addEventListener && document.fonts.addEventListener('loadingdone', heroVakt); } catch (e) {}
+  window.addEventListener('load', () => {
+    try { if (window.ResizeObserver) { const ro = new ResizeObserver(heroVakt); ['fx-scroll', 'fx-cta', 'fx-nav'].forEach(i => { const e = $(i); e && ro.observe(e); }); ro.observe(document.documentElement); } } catch (e) {}
+    try { const mo = new MutationObserver(heroVakt); ['fx-nav', 'focus-mode', 'sheet-lon', 'sheet-month', 'sheet-absence'].forEach(i => { const e = $(i); e && mo.observe(e, { attributes: true, attributeFilter: ['class'], subtree: i === 'fx-nav' }); }); } catch (e) {}
+  });
+  setInterval(() => {   // sista skyddsnätet: stämmer luckan ovanför knappen inte med det kortet räknat med mäts det om
+    const pg = heroKlar(); if (!pg || heroRor) return; const wk = document.querySelector('.fx-wk2'), kn = $('fx-cta'); if (!wk || !kn) return;
+    const fri = kn.getBoundingClientRect().top - wk.getBoundingClientRect().bottom - 24, hx = parseFloat(pg.style.getPropertyValue('--hx')) || 0;
+    if (Math.abs(pg.scrollLeft - (pg.dataset.sida === 'dag' ? pg.clientWidth : 0)) > 2) return;
+    if (fri < -2 || (fri > 6 && hx < 149)) heroPos();
+  }, 2000);
   document.addEventListener('scroll', e => {
     const pg = e.target; if (!pg || !pg.classList || !pg.classList.contains('pv-pager')) return;
     clearTimeout(heroTimer); heroTimer = setTimeout(() => {
@@ -489,7 +509,7 @@
     const RR = 52, RC = 2 * Math.PI * RR;
     const ringSvg = (gid, frac, tick, mitt, etikett) => `<div class="pv-ring"><svg viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="${gid}" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#d6b46a"/><stop offset="1" stop-color="#a8823a"/></linearGradient></defs><circle cx="60" cy="60" r="${RR}" class="rb"/><circle cx="60" cy="60" r="${RR}" class="rf" stroke="url(#${gid})" stroke-dasharray="${(RC * Math.max(0, Math.min(1, frac))).toFixed(1)} ${RC.toFixed(1)}"/>${tick != null ? `<line x1="60" y1="3" x2="60" y2="15" class="rt" transform="rotate(${(360 * Math.max(0, Math.min(1, tick))).toFixed(1)} 60 60)"/>` : ''}</svg><b>${mitt}<small>${etikett}</small></b></div>`;
     const ringH = mal && !o.abs ? ringSvg('pvRg', fs, arIdag && p && fp != null && !klar ? fp : null, Math.round(fs * 100) + ' %', 'av dagsmål') : '';
-    const ringM = m.mal > 0 ? ringSvg('pvRm', mf, isNu && !mklar ? mfp : null, Math.round(mf * 100) + ' %', 'av månadsmål') : '';
+    const ringM = m.mal > 0 ? ringSvg('pvRm', mf, isNu && !mklar ? mfp : null, Math.round(mf * 100) + ' %', 'av målet') : '';
     const dLang = false;
     const dagSida = `<div class="pv-ey">${dEy}</div><div class="pv-dagrow"><div class="pv-dagl"><div class="pv-huge${dLang ? ' pv-huge-s' : ''}" onclick="fxHero()">${dKort || kr(v.salt)}${dKort ? '' : '<small>kr</small>'}</div><div class="pv-sub">${dSub}</div></div>${ringH}</div>
         <div class="pv-trio">

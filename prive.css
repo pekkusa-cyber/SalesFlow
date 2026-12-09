@@ -525,3 +525,5 @@ html[data-ck] body .pv-dots button.on { width: 16px !important; background: var(
 .pv-hem.k1 .pv-ring { margin-top: 2px; } .pv-hem.k2 .pv-ring { margin-top: 0; }
 .pv-hem.k2 .pv-ticks { display: none; }
 .pv-hem.k1 .pv-trio b, .pv-hem.k2 .pv-trio b { font-size: 22px; }
+/* v232 · texten i ringen får aldrig gå ut över ringen */
+.pv-ring b small { white-space: nowrap; letter-spacing: .06em; font-size: clamp(8px, calc(var(--rg, 112px) * .078), 10.5px); }

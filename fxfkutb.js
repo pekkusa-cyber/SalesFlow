@@ -32,6 +32,22 @@
     if (over()) sh.classList.add('kompakt2');
   }
   window.lonPassa = passa;
+  // Vakt: Lön-sidan mäts om vid alla tillfällen då måtten kan ha ändrats (flikbyte, appen kommer tillbaka, typsnitt laddas klart,
+  // skärmen ändrar storlek). Annars kan en mätning från ett ofärdigt läge ligga kvar och klippa tilarna längst ner.
+  const vakt = () => { clearTimeout(vakt.t); vakt.t = setTimeout(passa, 120); };
+  document.addEventListener('visibilitychange', vakt); window.addEventListener('pageshow', vakt); window.addEventListener('focus', vakt);
+  try { document.fonts && document.fonts.ready.then(vakt); document.fonts && document.fonts.addEventListener && document.fonts.addEventListener('loadingdone', vakt); } catch (e) {}
+  window.addEventListener('load', () => {
+    const sh = $('sheet-lon'); if (!sh) return;
+    try { if (window.ResizeObserver) { const ro = new ResizeObserver(vakt); ['.lon-result-card', '.lon-under', '.lon-sheet-content'].forEach(q => { const e = sh.querySelector(q); e && ro.observe(e); }); ro.observe(sh); } } catch (e) {}
+    try { new MutationObserver(vakt).observe(sh, { attributes: true, attributeFilter: ['class'] }); } catch (e) {}
+    try { const nav = $('fx-nav'); nav && new MutationObserver(vakt).observe(nav, { attributes: true, attributeFilter: ['class'], subtree: true }); } catch (e) {}
+  });
+  setInterval(() => {   // sista skyddsnätet: klipps innehållet trots allt mäts det om
+    const sh = $('sheet-lon'), c = sh && sh.querySelector('.lon-sheet-content'); if (!c || !sh.offsetParent || document.hidden) return;
+    if (c.scrollHeight > c.clientHeight + 1 && !sh.classList.contains('kompakt2')) passa();
+    else if (c.scrollHeight > c.clientHeight + 1) { const t = sh.querySelector('.lon-under'); if (t && t.getBoundingClientRect().bottom > c.getBoundingClientRect().bottom + 1) passa(); }
+  }, 1500);
   window.addEventListener('resize', () => { clearTimeout(passa.t); passa.t = setTimeout(passa, 150); });
 
   // ---------- raden i Lön-fliken ----------

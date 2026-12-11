@@ -369,12 +369,15 @@
   // Eget val gäller tills appen stängs, sedan väljer appen själv igen.
   let heroSida = 'man', heroEget = false, heroTips = false, heroTimer = null;
   try { const n = +localStorage.getItem('sf_hero_tips') || 0; if (n < 3) { heroTips = true; localStorage.setItem('sf_hero_tips', String(n + 1)); } } catch (e) {}
+  // Veckan flyger in (translateY) när sidan ritas om. Mätningen ska gälla där den hamnar, inte var den är mitt i animationen.
+  const utanAnim = e => { try { const t = getComputedStyle(e).transform; return t && t !== 'none' ? new DOMMatrixReadOnly(t).m42 : 0; } catch (x) { return 0; } };
+  const veckaBotten = wk => wk.getBoundingClientRect().bottom - utanAnim(wk);
   function heroUppdatera(pager, sida, mjuk) {
     if (!pager) return; const idx = sida === 'dag' ? 1 : 0, sidor = [...pager.children], hem = pager.closest('.pv-hem');
     const wk = document.querySelector('.fx-wk2'), kn = document.getElementById('fx-cta');
     // båda sidorna får samma höjd (den högsta), så inget under flyttar sig när du byter sida
     const natur = () => { sidor.forEach(g => { g.style.minHeight = '0'; }); const h = Math.max(...sidor.map(g => g.offsetHeight)); sidor.forEach(g => { g.style.minHeight = h + 'px'; }); pager.style.height = h + 'px'; return h; };
-    const lucka = () => (wk && kn) ? kn.getBoundingClientRect().top - wk.getBoundingClientRect().bottom - 24 : 999;
+    const lucka = () => (wk && kn) ? kn.getBoundingClientRect().top - veckaBotten(wk) - 24 : 999;
     if (hem) hem.classList.remove('k1', 'k2');
     pager.style.setProperty('--hx', '0px'); pager.style.setProperty('--rg', '112px');
     heroPassa(); let hh = natur(), fri = lucka(), tajt = false;
@@ -423,7 +426,7 @@
   });
   setInterval(() => {   // sista skyddsnätet: stämmer luckan ovanför knappen inte med det kortet räknat med mäts det om
     const pg = heroKlar(); if (!pg || heroRor) return; const wk = document.querySelector('.fx-wk2'), kn = $('fx-cta'); if (!wk || !kn) return;
-    const fri = kn.getBoundingClientRect().top - wk.getBoundingClientRect().bottom - 24, hx = parseFloat(pg.style.getPropertyValue('--hx')) || 0;
+    const fri = kn.getBoundingClientRect().top - veckaBotten(wk) - 24, hx = parseFloat(pg.style.getPropertyValue('--hx')) || 0;
     if (Math.abs(pg.scrollLeft - (pg.dataset.sida === 'dag' ? pg.clientWidth : 0)) > 2) return;
     if (fri < -2 || (fri > 6 && hx < 149)) heroPos();
   }, 2000);

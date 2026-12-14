@@ -22,8 +22,17 @@
     post.ts = Date.now(); k.push(post); spara(k);
   }
 
+  var hamtOk = null;   // senaste hämtningen av sales_data: true = lyckades, false = molnet svarade inte
   sb.from = function (tabell) {
     var b = orig(tabell), kol = NYCKEL[tabell];
+    if (tabell === 'sales_data') {
+      var sel = b.select.bind(b);
+      b.select = function () {
+        var q = sel.apply(b, arguments), t0 = q.then.bind(q);
+        q.then = function (ok, fel) { return t0(function (r) { hamtOk = !!(r && !r.error && Array.isArray(r.data)); return ok ? ok(r) : r; }, function (e) { hamtOk = false; return fel ? fel(e) : Promise.reject(e); }); };
+        return q;
+      };
+    }
     if (!kol) return b;
     var up = b.upsert.bind(b), del = b.delete.bind(b);
     b.upsert = function (rader, opt) {
@@ -105,7 +114,18 @@
     var las0 = loadAllData;
     loadAllData = async function () {
       try { await Promise.race([tom(), new Promise(function (r) { setTimeout(r, 4000); })]); } catch (e) {}
+      hamtOk = null;
       var res = await las0.apply(this, arguments);
+      // Hämtades historiken sparas en kopia. Svarade molnet inte används kopian i stället för
+      // att historiken försvinner ur appen tills molnet är tillbaka.
+      try {
+        if (hamtOk === true) localStorage.setItem('sf_dagcache', JSON.stringify(db.d));
+        else if (hamtOk === false) {
+          var kopia = JSON.parse(localStorage.getItem('sf_dagcache') || 'null');
+          if (kopia) { Object.keys(kopia).forEach(function (k) { if (!db.d[k] || Object.keys(db.d).length < 30) db.d[k] = Object.assign({}, kopia[k], db.d[k] || {}); }); window.sfOffline = true; }
+        } else window.sfOffline = false;
+        if (hamtOk === true) window.sfOffline = false;
+      } catch (e) {}
       try { lagg(); } catch (e) {}
       return res;
     };

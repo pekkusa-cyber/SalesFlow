@@ -2919,13 +2919,12 @@ function getMonthAbsenceBreakdown(y, m){
         if (!reason || !ABS_TYPES.some(a => reason.includes(a))) continue;
         const whole = isWholeDayAbsence(k);
         const h = whole ? 0 : (o.abs_hours || 0);
-        // Lördag och söndag ger inget löneavdrag (månadslönen avser vardagar; helgpass betalas bara per arbetad
-        // tid). Verifierat mot lönespecarna för juni, juli, september och oktober 2026: en helgdag med pass
-        // (t.ex. lör 31 okt 09:45–16:15) drogs aldrig, varken som heldag eller som timmar.
-        // Undantag: december-specen (nov 2026) drog 3 helgdagar (1, 7 och 8 nov) trots samma slags post. Vilka helgdagar
-        // som drar syns bara i specen, så de markeras per dag i cfg.helgDrag (sätts när en spec visar det).
+        // Arbetsgivaren drar en frånvarodag bara om du hade ett PASS den dagen – också lördag och söndag. Verifierat mot alla
+        // tolv specar 2026: sön 28 juni (VAB) drogs, och i november drogs sön 1, lör 7 och sön 8. Veckodagen avgör alltså inte,
+        // schemat gör det (antalet dagar i en spec är färre än kalenderdagarna i perioden). En helgdag utan känt pass räknas
+        // därför inte, om den inte markerats i cfg.helgDrag (för dagar där schemat inte finns kvar).
         const dow = new Date(y, m - 1, d).getDay(), helgDrar = !!(lonCfg && lonCfg.helgDrag && lonCfg.helgDrag[k]);
-        const helg = (dow === 0 || dow === 6) && !reason.includes('Sjuk') && !helgDrar;
+        const helg = (dow === 0 || dow === 6) && !reason.includes('Sjuk') && !helgDrar && !harPass(k);
         items.push({ k, d, reason, whole, hours: h, helg });
         if (helg) { items[items.length-1].vikt = 0; continue; }
         if (reason === 'Åtgärd krävs') continue;          // ingen lön påverkas

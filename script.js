@@ -3571,7 +3571,10 @@ function lonRecalc(){
         return Math.round(tim * H); })();
     const skuldIn = bonusSkulder().filter(r => r.betalasI === lonKey());
     const efterbet = skuldIn.reduce((a, r) => a + r.belopp, 0);
-    let brutto = manadslon + tillagg + obTot + mertidKr + bonus + efterbet + extraAdd + semTillagg - franvTot;
+    // Låsansvaret (515 kr/mån) upphörde i december 2026. Dagssatsen för frånvaro räknas fortfarande med tillägget (spec nov: 1383,17).
+    const tillaggSlut = lonCfg && lonCfg.tillaggTill ? lonYm(lonCfg.tillaggTill) : 0;
+    const tillaggBrutto = (tillaggSlut && lonYm(lonKey()) >= tillaggSlut) ? 0 : tillagg;
+    let brutto = manadslon + tillaggBrutto + obTot + mertidKr + bonus + efterbet + extraAdd + semTillagg - franvTot;
     let skatt = lonTax(brutto);
     let netto = brutto - skatt;
     let obOut = obTot, franvOut = franvTot, bonusOut = bonus, semOut = semTillagg, fromFacit = false;

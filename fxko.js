@@ -80,6 +80,14 @@
       var ok = true;
       for (var p of las()) {
         var kol = NYCKEL[p.t], r;
+        // En automatisk "Åtgärd krävs" får aldrig skriva över en frånvarotyp du själv satt i molnet.
+        if (p.t === 'sales_data' && p.o === 'upp' && p.rad && p.rad.is_absent === 'Åtgärd krävs') {
+          try {
+            var nu0 = await orig('sales_data').select('is_absent').eq('date_key', p.k).maybeSingle();
+            if (nu0 && nu0.error) { ok = false; break; }
+            if (nu0 && nu0.data && nu0.data.is_absent && nu0.data.is_absent !== 'Åtgärd krävs') { var q0 = las().find(function (x) { return x.t === p.t && x.k === p.k; }); if (q0 && q0.ts === p.ts) tabort(p.t, p.k); continue; }
+          } catch (e) { ok = false; break; }
+        }
         try {
           r = p.o === 'bort' ? await orig(p.t).delete().eq(kol, p.k) : await orig(p.t).upsert(p.rad);
         } catch (e) { ok = false; break; }

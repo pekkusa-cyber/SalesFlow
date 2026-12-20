@@ -735,7 +735,11 @@ function processParsedEvent(ev, desc) {
 // eller 'backup' (schema.ics i repot). Visas i Synkronisera-knappens kvittens.
 let scheduleSource = null;
 
+// Sant bara när säljdagarna faktiskt hämtades. Utan det vet appen inte vilka frånvarotyper du redan satt,
+// och den automatiska "Åtgärd krävs"-flaggningen skulle skriva över dem i molnet (hände 14 dec 2026 efter avbrottet).
+let molnHamtadOk = false;
 async function loadAllData() {
+    molnHamtadOk = false;
     try {
         if (sb) {
             const [salesRes, budgetRes, notesRes, callsRes] = await Promise.all([
@@ -745,6 +749,7 @@ async function loadAllData() {
                 sb.from('sales_calls').select('*').order('created_at', { ascending: false })
             ]);
 
+            molnHamtadOk = !!(salesRes.data && !salesRes.error);
             if (salesRes.data) {
                 db.d = {};
                 salesRes.data.forEach(r => {
@@ -877,7 +882,7 @@ async function loadAllData() {
             }
         }
         
-        if(sb && upserts.length > 0) { sb.from('sales_data').upsert(upserts).then(({error}) => { if(error) console.warn("Supabase fel", error); }); }
+        if(sb && upserts.length > 0 && molnHamtadOk) { sb.from('sales_data').upsert(upserts).then(({error}) => { if(error) console.warn("Supabase fel", error); }); }
     } catch(e) { console.warn("Kunde inte hämta data", e); }
 }
 

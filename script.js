@@ -2917,7 +2917,10 @@ function getMonthAbsenceBreakdown(y, m){
         // Lördag och söndag ger inget löneavdrag (månadslönen avser vardagar; helgpass betalas bara per arbetad
         // tid). Verifierat mot lönespecarna för juni, juli, september och oktober 2026: en helgdag med pass
         // (t.ex. lör 31 okt 09:45–16:15) drogs aldrig, varken som heldag eller som timmar.
-        const dow = new Date(y, m - 1, d).getDay(), helg = (dow === 0 || dow === 6) && !reason.includes('Sjuk');
+        // Undantag: december-specen (nov 2026) drog 3 helgdagar (1, 7 och 8 nov) trots samma slags post. Vilka helgdagar
+        // som drar syns bara i specen, så de markeras per dag i cfg.helgDrag (sätts när en spec visar det).
+        const dow = new Date(y, m - 1, d).getDay(), helgDrar = !!(lonCfg && lonCfg.helgDrag && lonCfg.helgDrag[k]);
+        const helg = (dow === 0 || dow === 6) && !reason.includes('Sjuk') && !helgDrar;
         items.push({ k, d, reason, whole, hours: h, helg });
         if (helg) { items[items.length-1].vikt = 0; continue; }
         if (reason === 'Åtgärd krävs') continue;          // ingen lön påverkas
@@ -3129,6 +3132,7 @@ function lonEstimateOBraw(y, m){
     for (let d=1; d<=dim; d++){
         const k=`${y}-${m}-${d}`; const q=db.q[k]; if(!q || !q.start || !q.end) continue;
         const o=db.d[k]||{}; if(o.abs && o.abs!=='Åtgärd krävs') continue;
+        if (extraPassArDet(k)) continue;   // extrapass betalas som mertid (grundlön), aldrig som OB – bekräftat av decemberspecen
         const ds=lonMinutes(q.start), de=lonMinutes(q.end); if(de<=ds) continue;
         const dow=new Date(y,m-1,d).getDay();
         const isRed = hol.has(k);
@@ -3560,9 +3564,14 @@ function lonRecalc(){
                      : (typeof semManual === 'number' ? semManual : semInfo.sched);
     // Lön på uttagna (betalda) dagar, avdrag bara på schemalagda dagar.
     const semTillagg = Math.round(semPaidD * semLonDag - semSchedD * semAvdragDag);
+    // Mertid: extrapass betalas som grundlön per timme (181,14 kr) utan OB. Decemberspecen: sön 29 nov, pass 5,33 tim →
+    // 4,83 tim betalda ("Grundlön vid Mertid"), alltså en halvtimmes rast bort. Uppskattning tills specen finns.
+    const mertidKr = (() => { const y3 = lonViewDate.getFullYear(), m3 = lonViewDate.getMonth()+1; let tim = 0;
+        Object.keys((lonCfg && lonCfg.extraPass) || {}).forEach(k => { const p = k.split('-'); if (+p[0] !== y3 || +p[1] !== m3) return; const q = db.q[k]; if (q && q.work_h > 0) tim += Math.max(0, q.work_h - (q.work_h > 4 ? 0.5 : 0)); });
+        return Math.round(tim * H); })();
     const skuldIn = bonusSkulder().filter(r => r.betalasI === lonKey());
     const efterbet = skuldIn.reduce((a, r) => a + r.belopp, 0);
-    let brutto = manadslon + tillagg + obTot + bonus + efterbet + extraAdd + semTillagg - franvTot;
+    let brutto = manadslon + tillagg + obTot + mertidKr + bonus + efterbet + extraAdd + semTillagg - franvTot;
     let skatt = lonTax(brutto);
     let netto = brutto - skatt;
     let obOut = obTot, franvOut = franvTot, bonusOut = bonus, semOut = semTillagg, fromFacit = false;
@@ -3628,7 +3637,7 @@ function lonRecalc(){
                            : heltSchema                        ? 'Auto från dina pass'
                            : '⚠️ Auto – schemat täcker bara en del av månaden';
         const ex = extraPassIManad(y2, m2);
-        if (ex.dagar) obHintEl.innerText += ` · ${ex.dagar} extrapass (mertid)`;
+        if (ex.dagar) obHintEl.innerText += ` · ${ex.dagar} extrapass (mertid${mertidKr ? ' +' + lonKr(mertidKr) : ''})`;
         obHintEl.classList.toggle('lon-hint-varning', auto && !heltSchema);
     }
     const avEl = document.getElementById('lon-bonus-sub');

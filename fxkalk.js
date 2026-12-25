@@ -110,7 +110,7 @@
     if (u.annat) rader.push(['Eget belopp', fm(u.annat) + ' kr', '', u.annat < 0 ? 'b' : 'g']);
     rader.push(['Skatt', '−' + kr(u.skatt) + ' kr', '', '']);
     return `<div class="kk-net"><span class="kk-ey">Uppskattad lön efter skatt</span><b>${kr(u.netto)}<small>kr</small></b>
-      <span class="kk-d ${u.dNetto >= 0 ? 'ok' : 'bad'}">${Math.abs(u.dNetto) < 3 ? 'Samma som Lön-fliken' : fm(u.dNetto) + ' kr mot Lön-fliken (' + kr(B.netto) + ' kr)'}</span></div>
+      <span class="kk-d ${u.dNetto >= 0 ? 'ok' : 'bad'}">${(t => Math.abs(u.dNetto) < 3 ? 'Samma som ' + t.toLowerCase() : `${t}: ${kr(B.netto)} kr`)(B.facit ? 'Enligt lönespecen' : 'Med försäljningen hittills')}</span></div>
       <div class="kk-rows">${rader.map(r => `<div class="kk-r ${r[3] || ''}"><span>${r[0]}${r[2] || ''}</span><b>${r[1]}</b></div>`).join('')}</div>`;
   }
   function hintHtml(u) {
@@ -120,8 +120,10 @@
       const t = u.tiers.find(x => +x.pct === +u.pct);
       if (t && u.sales < t.min) h.push(`För ${t.pct} % krävs normalt <b>${kr(t.min)} kr</b>, alltså <b>${kr(t.min - u.sales)} kr</b> mer.`);
     }
-    else if (S.bonus === 'auto' && u.nasta) { const kvar = Math.max(0, u.nasta.min - u.sales); const perPass = M.rW > 0 ? kvar / M.rW : null;
-      h.push(`<b>${kr(kvar)} kr</b> kvar till <b>${u.nasta.pct} %</b> bonus${perPass ? `, ca <b>${kr(perPass)} kr</b> per återstående pass (${M.rW} st)` : ''}.`);
+    else if (S.bonus === 'auto' && u.nasta) { const kvar = Math.max(0, u.nasta.min - u.sales); 
+      // dagens pass är inte kvar om du redan registrerat försäljning på det
+      const idagSalt = M.idagPass && ((db.d[`${y}-${mo}-${realToday.getDate()}`] || {}).s || 0) > 0, pk = M.rW - (idagSalt ? 1 : 0), perPass = pk > 0 ? kvar / pk : null;
+      h.push(`<b>${kr(kvar)} kr</b> kvar till <b>${u.nasta.pct} %</b> bonus${perPass ? `, ca <b>${kr(perPass)} kr</b> per återstående pass (${pk} st)` : ''}.`);
       const tillBonus = (u.nasta.min * u.nasta.pct / 100 - u.sales * u.pct / 100) * (1 - u.avdrag / 100);
       h.push(`Skillnaden i bonus om du når dit: ca <b>+${kr(tillBonus)} kr</b> brutto.`); }
     else if (S.bonus === 'auto' && u.pct) h.push('Du är på högsta bonusnivån.');
@@ -134,7 +136,7 @@
     if (!el) return; const u = rakna();
     const r = el.querySelector('#kk-res'); if (r) r.innerHTML = resHtml(u);
     const h = el.querySelector('#kk-hint'); if (h) h.innerHTML = hintHtml(u);
-    const f = el.querySelector('#kk-foot'); if (f) f.innerHTML = `<span>Uppskattad lön</span><b>${kr(u.netto)} kr</b><em class="${u.dNetto >= 0 ? 'ok' : 'bad'}">${Math.abs(u.dNetto) < 3 ? '' : fm(u.dNetto)}</em>`;
+    const f = el.querySelector('#kk-foot'); if (f) f.innerHTML = `<span>Uppskattad lön</span><b>${kr(u.netto)} kr</b>`;
     const sv = el.querySelector('#kk-saljtot'); if (sv) sv.innerHTML = `Försäljning i beräkningen <b>${kr(u.sales)} kr</b>${u.passSales || u.franvSales ? `<small>${kr(u.grund)}${u.passSales ? ' + ' + kr(u.passSales) + ' extra pass' : ''}${u.franvSales ? ' − ' + kr(u.franvSales) + ' frånvaro' : ''}</small>` : ''}`;
     const nt = el.querySelector('#kk-nivatext'); if (nt) nt.textContent = S.bonus === 'auto' ? 'Procenten följer trappan i Lön-fliken på försäljningen ovan.' : S.bonus === 'eget' ? 'Du anger bonusen själv.' : 'Procenten läggs på försäljningen ovan, oavsett trappan.';
     el.querySelectorAll('.kk-pcts button').forEach(b => { const v = b.dataset.v;

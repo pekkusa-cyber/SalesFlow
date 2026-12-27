@@ -183,7 +183,7 @@
       tS += s; if (s > 0) dP++;
       if (o.abs) frv++;
       if (s > 0 && (!best || s > best.s)) best = { d, s };
-      if (dObj < realToday) { sAvsl += s; if (s > 0) dAvsl++; } else if (arIdag) sIdag = s;
+      if (dObj < realToday) { sAvsl += s; if (raknasISnitt(k)) dAvsl++; } else if (arIdag) sIdag = s;
       if ((q.start || s > 0) && !isMeetingDay(k)) { tP++; if (dObj >= realToday) rW++; if (arIdag) idagPass = true; }
       dagar.push({ d, k, s, mal: dayTarget(k), abs: o.abs, fram: dObj >= realToday, idag: arIdag, dow: dObj.getDay() });
     }
@@ -349,7 +349,7 @@
     if (!(mal > 0)) return null;
     if (m.salt >= mal) return 1;
     if (!m.rW) return 0;
-    const v = m.dagar.filter(x => !x.fram && x.s > 0).map(x => x.s);
+    const v = m.dagar.filter(x => !x.fram && raknasISnitt(x.k)).map(x => x.s);
     const mean = v.length ? v.reduce((a, b) => a + b, 0) / v.length : m.avg;
     const sd = v.length > 2 ? Math.sqrt(v.reduce((a, b) => a + (b - mean) * (b - mean), 0) / (v.length - 1)) : (m.avg || 1) * .4;
     const z = (m.prognos - mal) / Math.max(1, sd * Math.sqrt(m.rW));

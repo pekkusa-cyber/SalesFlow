@@ -1255,9 +1255,17 @@ function ritaBonusnivaer(y, m, mal, lattat){
 }
 
 // Snitt per dag med försäljning, för en hel månad.
+// Dag som räknas i snittet per pass: du sålde något, eller jobbade ett säljpass utan att sälja. En nolla är också ett
+// resultat – utan den blev snittet och prognosen för höga. Möten, lediga dagar och hel frånvaro räknas inte.
+function raknasISnitt(k){
+    const o = db.d[k] || {}, q = db.q[k] || {};
+    if (o.s > 0) return true;
+    if (!q.start || o.st === 'Ledig' || o.abs === 'Ledig' || isMeetingDay(k)) return false;
+    return !(o.abs && isWholeDayAbsence(k));
+}
 function snittPerPass(y, m){
     const dim = new Date(y, m, 0).getDate(); let sum = 0, n = 0;
-    for (let d = 1; d <= dim; d++){ const s = (db.d[`${y}-${m}-${d}`] || {}).s || 0; if (s > 0){ sum += s; n++; } }
+    for (let d = 1; d <= dim; d++){ const k = `${y}-${m}-${d}`; if (new Date(y, m - 1, d) < realToday && raknasISnitt(k)){ sum += (db.d[k] || {}).s || 0; n++; } }
     return n ? sum / n : 0;
 }
 
@@ -1271,7 +1279,7 @@ function updateDash() {
     for(let d=1; d<=daysM; d++) { const k = `${cy}-${cm}-${d}`; const o = db.d[k] || {s:0}; const qData = db.q[k] || {}; const dObj = new Date(cy, cm-1, d);
         tS += o.s; if (o.s > 0) dP++;
         const arIdag = dObj.getTime() === realToday.getTime();
-        if (dObj < realToday) { sAvsl += o.s; if (o.s > 0) dAvsl++; } else if (arIdag) sIdag = o.s;
+        if (dObj < realToday) { sAvsl += o.s; if (raknasISnitt(k)) dAvsl++; } else if (arIdag) sIdag = o.s;
         if ((qData.start || o.s > 0) && !isMeetingDay(k)) { tP++; if (dObj >= realToday) rW++; if (arIdag) idagPass = true; } }
     const monthlyPerc = db.b > 0 ? Math.round((tS/db.b)*100) : 0;
     // Snittet per pass: månadens avslutade dagar. Har månaden inga än (första

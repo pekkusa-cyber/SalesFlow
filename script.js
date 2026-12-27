@@ -845,7 +845,7 @@ async function loadAllData() {
                 let existing = db.d[k]; let needsFlag = false;
                 if (!existing) { needsFlag = true; } 
                 else {
-                    const validAbsences = ['Sjuk', 'VAB', 'VAB Belma', 'VAB Wilma', 'Föräldraledig', 'Föräldraledig Belma', 'Föräldraledig Wilma', 'Semester', 'Tjänstledig'];
+                    const validAbsences = ['Sjuk', 'VAB', 'VAB Belma', 'VAB Wilma', 'Föräldraledig', 'Föräldraledig Belma', 'Föräldraledig Wilma', 'Semester', 'Tjänstledig', 'Sen/tidig'];
                     const hasValidAbsence = existing.abs && validAbsences.some(a => existing.abs.includes(a));
                     // Har du själv markerat dagen som Ledig är det ditt svar – rör den inte.
                     const egetValLedig = existing.src === 'Manual' && existing.abs === 'Ledig';
@@ -1127,6 +1127,15 @@ function calculateTimeline() {
     }
 }
 
+// Quinyx delar ett pass i en jobbad och en ledig del när du varit borta en del av dagen. Då är tiderna redan kända
+// och du behöver bara välja typ. null = heldag, eller inget delat pass i schemat.
+function quinyxDel(k){
+    const q = db.q[k];
+    if (!q || q.ledigHeldag || !(q.ledig_h > 0) || !(q.work_h > 0)) return null;
+    return { borta: Math.round(q.ledig_h * 100) / 100, jobbat: Math.round(q.work_h * 100) / 100, plan: q.work_h + q.ledig_h,
+             perioder: (q.ledigPeriods || []).slice().sort((a, b) => a.start < b.start ? -1 : 1), start: q.start, end: q.end };
+}
+window.quinyxDel = quinyxDel;
 function pushMatrixSync(k, o) {
     try { if (typeof paminnelseSen === 'function') paminnelseSen(); } catch(e){}
     const old = db.d[k] || {}; const qd = db.q[k] || {};
@@ -1142,6 +1151,16 @@ function pushMatrixSync(k, o) {
         eval_text: old.eval_text || '', 
         has_eval_saved: old.has_eval_saved || false
     };
+    // Ny frånvarotyp på en dag som Quinyx delat: timmarna från Quinyx gäller, oavsett var i appen du valde typen.
+    // Förut blev dagen heldag så fort typen valdes i kalendern eller i frånvaroarket.
+    if (o.abs && o.abs !== 'Ledig' && o.abs !== 'Åtgärd krävs') {
+        const del = quinyxDel(k);
+        if (!(merged.abs_hours > 0) && del && del.borta >= 0.25) merged.abs_hours = del.borta;
+        if (o.fk_perc === undefined) {
+            const plan = del ? del.plan : dayHours(k);
+            merged.fk_perc = merged.abs_hours > 0 ? fkNiva(Math.min(100, merged.abs_hours / Math.max(plan, merged.abs_hours) * 100)) : 100;
+        }
+    }
     db.d[k] = merged; calculateTimeline(); updateDash(); 
     if (viewMode === 'dash') updateDashboardView();
     if (k === getK(realToday) && typeof sparaDagSnapshot === 'function') sparaDagSnapshot();
@@ -2900,10 +2919,11 @@ function isWholeDayAbsence(k){
     const o = db.d[k] || {};
     if (!o.abs) return false;
     if (!o.abs_hours) return true;
+    const q = db.q[k]; if (q && q.ledig_h > 0 && !(q.work_h > 0)) return true;   // hela passet borta, även ett kort helgpass
     return o.abs_hours >= FULL_DAY_HOURS;
 }
 // Exakt samma urval av frånvarotyper som Frånvaro-listan visar.
-const ABS_TYPES = ['Sjuk','VAB','VAB Belma','VAB Wilma','Föräldraledig','Föräldraledig Belma','Föräldraledig Wilma','Semester','Tjänstledig','Åtgärd krävs'];
+const ABS_TYPES = ['Sjuk','VAB','VAB Belma','VAB Wilma','Föräldraledig','Föräldraledig Belma','Föräldraledig Wilma','Semester','Tjänstledig','Sen/tidig','Åtgärd krävs'];
 
 // ★ ENDA SANNINGEN för månadens frånvaro. Både Frånvaro-listan och Lön läser HÄRIFRÅN,
 //   så de kan per definition inte visa olika. Går igenom dagarna en gång och klassar varje dag
@@ -3135,7 +3155,7 @@ function lonEstimateOBraw(y, m){
     let ob50=0, ob100=0;
     for (let d=1; d<=dim; d++){
         const k=`${y}-${m}-${d}`; const q=db.q[k]; if(!q || !q.start || !q.end) continue;
-        const o=db.d[k]||{}; if(o.abs && o.abs!=='Åtgärd krävs') continue;
+        const o=db.d[k]||{}; if(o.abs && o.abs!=='Åtgärd krävs' && isWholeDayAbsence(k)) continue;   // del av dag: jobbade timmar ger OB
         if (extraPassArDet(k)) continue;   // extrapass betalas som mertid (grundlön), aldrig som OB – bekräftat av decemberspecen
         const ds=lonMinutes(q.start), de=lonMinutes(q.end); if(de<=ds) continue;
         const dow=new Date(y,m-1,d).getDay();
@@ -5661,7 +5681,7 @@ function arbetsytaDag(){
     }
     const aktiv = o.abs ? (o.abs.split(' ')[0]) : (o.st === 'Ledig' ? 'Ledig' : 'Arbete');
     const chips = UI_STATUS.map(s => `<button class="ws-chip${aktiv === s.t ? ' is-on' : ''}" onclick="uiStatus('${s.t}')"><span class="material-symbols-rounded">${s.i}</span>${s.n || s.t}</button>`).join('');
-    const franvaro = o.abs ? `<em class="ws-abs">${uiEsc(o.abs)}${o.abs_hours ? ' · ' + String(o.abs_hours).replace('.', ',') + ' h' : ''}</em>` : '';
+    const franvaro = o.abs ? `<em class="ws-abs">${uiEsc(o.abs)}${o.abs_hours ? ' · ' + fkTid(o.abs_hours) : ''}</em>` : '';
     return `<div class="ws-dag">
       <div class="ws-head">
         <div class="ws-title"><b>${UI_DAG[d.getDay()]} ${d.getDate()} ${UI_MAN[d.getMonth()]}</b><span>${arIdag ? 'Idag' : (d < realToday ? 'Avslutad' : 'Kommande')}${franvaro}</span></div>
@@ -5767,7 +5787,8 @@ setInterval(() => { if (viewMode === 'dash' && hemLage === 'dag' && !document.hi
 const FV_TYPER = [
     { t: 'Semester', i: '✈️', c: 'sem' }, { t: 'Sjuk', i: '🤒', c: 'sjuk' },
     { t: 'VAB', i: '👶', c: 'vab', barn: true }, { t: 'Föräldraledig', i: '🍼', c: 'fl', barn: true },
-    { t: 'Tjänstledig', i: '🏢', c: 'tl' }
+    { t: 'Tjänstledig', i: '🏢', c: 'tl' },
+    { t: 'Sen/tidig', i: '⏱️', c: 'sen' }
 ];
 function fvTyp(abs){
     if (!abs) return null;
@@ -5878,12 +5899,14 @@ function fvValjBarn(b){ fv.barn = b; fv.steg = 3; fvRita(); }
 function fvSteg(n){ fv.steg = n; fvRita(); }
 function fvMan(dir){ fv.man.setMonth(fv.man.getMonth() + dir); fvRita(); }
 function fvDag(k){
+    fv.lista = null;
     if (!fv.a || (fv.a && fv.b && fv.a !== fv.b)) { fv.a = k; fv.b = k; }
     else { const x = uiDatum(fv.a), y = uiDatum(k); if (y < x) { fv.b = fv.a; fv.a = k; } else fv.b = k; }
     fvRita();
 }
 function fvDagar(){
     if (!fv.a) return [];
+    if (fv.lista) return fv.lista.slice();   // utvalda dagar som inte ligger i följd
     const ut = [], d = uiDatum(fv.a), slut = uiDatum(fv.b || fv.a);
     while (d <= slut && ut.length < 120) { ut.push(getK(d)); d.setDate(d.getDate() + 1); }
     return ut;

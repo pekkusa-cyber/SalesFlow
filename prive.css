@@ -533,3 +533,24 @@ html[data-ck] body .pv-dots button.on { width: 16px !important; background: var(
 /* v232 · texten i ringen får aldrig gå ut över ringen */
 .pv-ring b small { white-space: nowrap; letter-spacing: .06em; font-size: clamp(8px, calc(var(--rg, 112px) * .078), 10.5px); }
 .kk-avd { display: block; margin: 14px 0 8px; }
+
+/* Frånvaro: del av dag, och "Vad var det?" */
+.f-sen { --tn: #8a6d3b; }
+#fx .fx-wd2.dc.f-sen, html body #fk .fk-d.dc.dc.f-sen, .fp-cal button.f-sen, .fp-tile.f-sen, .fq-typer .f-sen, .fq-grid .f-sen, .fq-grid button.har.f-sen { --tn: #8a6d3b; }
+.fq-typer { grid-template-columns: repeat(6, 1fr) !important; } .fq-typer button { font-size: 10px !important; }
+html[data-ck] body .fp-cal button.del { background: linear-gradient(0deg, color-mix(in srgb, var(--tn) 34%, var(--fx-card)) 34%, var(--fx-card) 34%) !important; }
+.fp-tile b i { font: 500 11px var(--f-ui); font-style: normal; letter-spacing: 0; }
+.dc .st small.dl { font-weight: 600 !important; margin-top: 1px; }
+.dl-sjuk { color: #d8513f !important; } .dl-vab { color: #b07a14 !important; } .dl-fl { color: #7c4fd6 !important; } .dl-atg { color: #cf6418 !important; } .dl-sen, .dl-tl { color: var(--pv-mu) !important; }
+html[data-ck] body .fk-valj { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 46px; margin: 10px 0 2px; border-radius: 14px; border: 0; background: var(--pv-tx); color: var(--pv-bg); font: 600 14px var(--f-ui); }
+.fk-valj .material-symbols-rounded { font-size: 20px; }
+.fq-qx { display: flex; align-items: center; gap: 8px; margin: 0; padding: 9px 12px; border-radius: 13px; background: var(--fx-bg); border: 1px solid var(--fx-line); font: 400 13px/1.35 var(--f-ui); color: var(--fx-tx); } .fq-qx .material-symbols-rounded { font-size: 19px; color: var(--pv-gold); } .fq-qx b { font-weight: 600; }
+.ft-hd { display: flex; align-items: baseline; justify-content: space-between; } .ft-hd b { font: 500 23px var(--f-ui); letter-spacing: -.03em; color: var(--pv-tx); } .ft-hd span { font: 500 13px var(--f-ui); color: var(--pv-mu); }
+.ft-dag { margin: 12px 0; padding: 12px 14px; border-radius: 16px; background: var(--pv-glas); border: 1px solid var(--pv-hair); color: var(--pv-tx); } .ft-dag > b { font: 600 15px var(--f-ui); }
+.ft-rad { display: flex; align-items: baseline; gap: 8px; margin-top: 7px; font: 400 14px var(--f-ui); } .ft-rad span { width: 56px; color: var(--pv-mu); } .ft-rad b { font-weight: 600; } .ft-rad small { margin-left: auto; font: 400 13px var(--f-ui); color: var(--pv-mu); }
+.ft-val { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+html[data-ck] body .ft-val button { display: flex; align-items: center; gap: 9px; height: 48px; padding: 0 13px; border-radius: 14px; border: 1px solid var(--pv-hair); background: var(--pv-glas); color: var(--pv-tx); font: 500 14px var(--f-ui); text-align: left; }
+.ft-val .f-sjuk { --tn: #d8513f; } .ft-val .f-vab { --tn: #c98a12; } .ft-val .f-fl { --tn: #7c4fd6; } .ft-val .f-tl { --tn: #6b7280; } .ft-val .f-sem { --tn: #0b8f9c; }
+.ft-val .material-symbols-rounded { font-size: 20px; color: var(--tn); } .ft-val button:last-child { grid-column: 1 / -1; }
+.ft-fot { display: flex; justify-content: space-between; margin-top: 10px; } html[data-ck] body .ft-fot button { height: 42px; padding: 0 6px; border: 0; background: transparent; color: var(--pv-mu); font: 500 14px var(--f-ui); }
+body:has(#fv-typa.open) #sf-undo { display: none !important; }

@@ -54,7 +54,7 @@
   // ---------- 2. frånvaron ----------
   const TYP = {
     sem: { n: 'Semester', i: 'beach_access' }, sjuk: { n: 'Sjuk', i: 'sick' }, vab: { n: 'VAB', i: 'child_care' },
-    fl: { n: 'Föräldraledig', i: 'stroller' }, tl: { n: 'Tjänstledig', i: 'work_off' }, atg: { n: 'Åtgärd krävs', i: 'error' }
+    fl: { n: 'Föräldraledig', i: 'stroller' }, tl: { n: 'Tjänstledig', i: 'work_off' }, sen: { n: 'Sen/tidig', i: 'schedule' }, atg: { n: 'Åtgärd krävs', i: 'error' }
   };
   try { FV_TYPER.forEach(x => { x.i = ic(TYP[x.c].i); }); } catch (e) {}
   const typAv = abs => { const t = fvTyp(abs); return t ? (TYP[t.c] ? Object.assign({ c: t.c }, TYP[t.c], { t: t.t }) : { c: 'tl', n: t.t, i: 'event_busy', t: t.t }) : null; };
@@ -69,21 +69,22 @@
     const egen = window.lonEgenNiva ? window.lonEgenNiva(cy, cm) : null, egenMal = egen && egen.min === mal0;
     const mal = bl.ratio > 0 && !egenMal ? Math.round(mal0 * (1 - bl.ratio)) : mal0;
     const sum = {}; let atgN = 0, atgDagar = [];
-    per.forEach(p => { const t = typAv(p.abs); if (t.c === 'atg') { atgN += p.dagar.length; atgDagar = atgDagar.concat(p.dagar); } else sum[t.c] = (sum[t.c] || 0) + p.dagar.length; });
-    const tot = Object.values(sum).reduce((a, b) => a + b, 0) + atgN;
+    per.forEach(p => { const t = typAv(p.abs); if (t.c === 'atg') { atgN += p.dagar.length; atgDagar = atgDagar.concat(p.dagar); } else p.dagar.forEach(k => { const x = sum[t.c] = sum[t.c] || { d: 0, h: 0 }; if (isWholeDayAbsence(k)) x.d++; else x.h += +(db.d[k] || {}).abs_hours || 0; }); });
+    const tot = Object.values(sum).reduce((a, b) => a + b.d, 0), totH = Object.values(sum).reduce((a, b) => a + b.h, 0);
+    const korth = h => (Math.round(h * 10) / 10).toLocaleString('sv-SE') + ' h', dagH = x => x.d && x.h ? `${x.d}<i> d + ${korth(x.h)}</i>` : x.h ? korth(x.h) : `${x.d}<i> ${x.d === 1 ? 'dag' : 'dagar'}</i>`;
     // månadskalender
     const forsta = (new Date(cy, cm - 1, 1).getDay() + 6) % 7;
     let cal = 'MTOTFLS'.split('').map(x => `<span>${x}</span>`).join('') + '<i></i>'.repeat(forsta);
     for (let d = 1; d <= dim; d++) {
       const k = `${cy}-${cm}-${d}`, o = db.d[k] || {}, t = o.abs && o.abs !== 'Ledig' ? typAv(o.abs) : null;
       const idag = new Date(cy, cm - 1, d).getTime() === realToday.getTime();
-      cal += `<button class="${t ? 'f-' + t.c : ''}${idag ? ' idag' : ''}${o.abs === 'Ledig' ? ' ledig' : ''}" style="animation-delay:${d * 12}ms" onclick="fkDag('${k}')">${t ? ic(t.i) : ''}<b>${d}</b></button>`;
+      cal += `<button class="${t ? 'f-' + t.c + (isWholeDayAbsence(k) ? '' : ' del') : ''}${idag ? ' idag' : ''}${o.abs === 'Ledig' ? ' ledig' : ''}" style="animation-delay:${d * 12}ms" onclick="fkDag('${k}')">${t ? ic(t.i) : ''}<b>${d}</b></button>`;
     }
-    const tiles = Object.keys(sum).map(c => `<div class="fp-tile f-${c}">${ic(TYP[c].i)}<span>${TYP[c].n}</span><b>${sum[c]}</b></div>`).join('')
+    const tiles = Object.keys(sum).map(c => `<div class="fp-tile f-${c}">${ic(TYP[c].i)}<span>${TYP[c].n}</span><b>${dagH(sum[c])}</b></div>`).join('')
       + (fkDagar(cy, cm).length ? `<button class="fp-tile f-fk" onclick="fkVisa(${cy},${cm})">${ic('description')}<span>FK-underlag</span><b>${fkDagar(cy, cm).length}</b><small>Tryck för timmar och %</small></button>` : '')
-      + (atgN ? `<button class="fp-tile f-atg" onclick="fvStart(${JSON.stringify(atgDagar).replace(/"/g, '&quot;')})">${ic('error')}<span>Saknar typ</span><b>${atgN}</b><small>Tryck för att välja</small></button>` : '');
+      + (atgN ? `<button class="fp-tile f-atg" onclick="fvTypa(${JSON.stringify(atgDagar).replace(/"/g, '&quot;')})">${ic('error')}<span>Saknar typ</span><b>${atgN}</b><small>Tryck för att välja</small></button>` : '');
     pane.innerHTML = `<div class="fp">
-      <section class="fp-hero"><div><span>Borta i ${UI_MAN[cm - 1]}</span><b>${tot} ${tot === 1 ? 'dag' : 'dagar'}</b><small>${egenMal ? `överenskommen nivå: ${egen.pct} % från ${mal.toLocaleString('sv-SE')} kr` : bl.ratio > 0 ? `bonusmålet sänks ${Math.round(bl.ratio * 100)} %${bl.manuell ? ' (eget val)' : ''} till ${mal.toLocaleString('sv-SE')} kr` : 'påverkar inte bonusmålet'}</small></div>
+      <section class="fp-hero"><div><span>Borta i ${UI_MAN[cm - 1]}</span><b>${tot} ${tot === 1 ? 'dag' : 'dagar'}${totH ? ' + ' + korth(totH) : ''}</b><small>${egenMal ? `överenskommen nivå: ${egen.pct} % från ${mal.toLocaleString('sv-SE')} kr` : bl.ratio > 0 ? `bonusmålet sänks ${Math.round(bl.ratio * 100)} %${bl.manuell ? ' (eget val)' : ''} till ${mal.toLocaleString('sv-SE')} kr` : 'påverkar inte bonusmålet'}</small></div>
         <div class="r"><span>Lättnad</span><b>${bl.manuell ? Math.round(bl.ratio * 100) + ' %' : bl.regel === 'vecka' ? `${bl.veckor} ${bl.veckor === 1 ? 'vecka' : 'veckor'}` : `${bl.dagar} ${bl.dagar === 1 ? 'dag' : 'dagar'}`}</b></div></section>
       <section class="fp-cal">${cal}</section>
       ${tiles ? `<section class="fp-tiles">${tiles}</section>` : `<p class="fp-tom">Ingen frånvaro i ${UI_MAN[cm - 1]}. Tryck på en dag för att lägga in.</p>`}
@@ -152,24 +153,27 @@
 
   // flödet: allt på en skärm
   const BARN = ['Belma', 'Wilma'];
-  fvStart = function (forval) {
-    fv = { typ: null, barn: null, a: null, b: null, hel: true, tim: '', man: new Date(viewDate.getFullYear(), viewDate.getMonth(), 1) };
+  fvStart = function (forval, sjalv) {
+    // dagar från Quinyx som bara saknar typ: tiderna är kända, så hoppa över kalendern
+    if (!sjalv && Array.isArray(forval) && forval.length && forval.every(k => ((db.d[k] || {}).abs || '').includes('Åtgärd'))) return fvTypa(forval);
+    fv = { lista: null, typ: null, barn: null, a: null, b: null, hel: true, tim: '', man: new Date(viewDate.getFullYear(), viewDate.getMonth(), 1) };
     if (Array.isArray(forval) && forval.length) {
       const s = forval.slice().sort((x, y) => uiDatum(x) - uiDatum(y));
       fv.a = s[0]; fv.b = s[s.length - 1];
+      if (s.length > 1 && Math.round((uiDatum(fv.b) - uiDatum(fv.a)) / 864e5) + 1 !== s.length) fv.lista = s;   // bara de valda dagarna, inte allt emellan
       const o = db.d[s[0]] || {}, t = fvTyp(o.abs);
       if (t && t.c !== 'atg') { fv.typ = t.t; if (o.abs.includes(' ')) fv.barn = o.abs.split(' ').slice(1).join(' '); }
-      if (o.abs_hours && !isWholeDayAbsence(s[0])) { fv.hel = false; fv.tim = String(o.abs_hours); }
+      if (s.length === 1 && o.abs_hours && !isWholeDayAbsence(s[0])) { fv.hel = false; fv.tim = String(Math.round(o.abs_hours * 100) / 100); }
       fv.man = new Date(uiDatum(s[0]).getFullYear(), uiDatum(s[0]).getMonth(), 1);
     }
     let el = $('fv-sheet');
     if (!el) { el = document.createElement('div'); el.id = 'fv-sheet'; el.className = 'ui-sheet'; document.body.appendChild(el); el.addEventListener('click', e => { if (e.target === el) fvStang(); }); }
     el.classList.add('open'); fvRita();
   };
-  fvValjTyp = function (t) { fv.typ = t; const x = FV_TYPER.find(y => y.t === t); if (!x.barn) fv.barn = null; else if (!fv.barn) fv.barn = null; fvRita(); };
+  fvValjTyp = function (t) { fv.typ = t; if (t === 'Sen/tidig') fv.hel = false; const x = FV_TYPER.find(y => y.t === t); if (!x.barn) fv.barn = null; else if (!fv.barn) fv.barn = null; fvRita(); };
   fvValjBarn = function (b) { fv.barn = b; fvRita(); };
   window.fvSnabb = function (v) {
-    const d = new Date(realToday), k = x => getK(x);
+    const d = new Date(realToday), k = x => getK(x); fv.lista = null;
     if (v === 'idag') { fv.a = fv.b = k(d); }
     else if (v === 'imorgon') { d.setDate(d.getDate() + 1); fv.a = fv.b = k(d); }
     else if (v === 'veckan') { fv.a = k(d); const s = new Date(d); s.setDate(s.getDate() + (7 - (s.getDay() || 7))); fv.b = k(s); }
@@ -190,7 +194,8 @@
       cal += `<button class="${cls}" onclick="fvDag('${k}')">${d}</button>`;
     }
     const n = valda.size, behBarn = t && t.barn;
-    const klar = t && n && (!behBarn || fv.barn) && (fv.hel || +String(fv.tim).replace(',', '.') > 0);
+    const enDag = n === 1 ? quinyxDel([...valda][0]) : null;   // Quinyx vet tiderna
+    const klar = t && n && (!behBarn || fv.barn) && (enDag || fv.hel || +String(fv.tim).replace(',', '.') > 0);
     const absStr = fv.typ ? fv.typ + (fv.barn ? ' ' + fv.barn : '') : '';
     el.innerHTML = `<div class="ui-panel fq">
       <div class="fq-top"><b>Lägg in frånvaro</b><button class="fq-x" onclick="fvStang()" aria-label="Stäng">${ic('close')}</button></div>
@@ -201,11 +206,41 @@
         <div class="fq-ch"><button onclick="fvMan(-1)" aria-label="Förra månaden">${ic('chevron_left')}</button><b>${UI_MAN[m - 1]} ${y}</b><button onclick="fvMan(1)" aria-label="Nästa månad">${ic('chevron_right')}</button></div>
         <div class="fq-grid">${cal}</div>
       </div>
-      <div class="fq-hel"><button class="${fv.hel ? 'on' : ''}" onclick="fv.hel=true;fvRita()">Hel dag</button><button class="${!fv.hel ? 'on' : ''}" onclick="fv.hel=false;fvRita()">Del av dag</button>
-        ${fv.hel ? '' : `<input id="fv-tim" type="number" inputmode="decimal" min="0.25" max="12" step="0.25" placeholder="timmar" value="${uiEsc(fv.tim)}" oninput="fv.tim=this.value;document.querySelector('.fq-save').disabled=!(this.value>0&&${!!(t && n && (!behBarn || fv.barn))})">`}</div>
+      ${enDag ? `<p class="fq-qx">${ic('schedule')}<span>Borta <b>${enDag.perioder.map(x => x.start + '–' + x.end).join(' och ')}</b>, ${fkTid(enDag.borta)}. Tiden kommer från Quinyx.</span></p>` : `<div class="fq-hel">${fv.typ === 'Sen/tidig' ? '' : `<button class="${fv.hel ? 'on' : ''}" onclick="fv.hel=true;fvRita()">Hel dag</button>`}<button class="${!fv.hel ? 'on' : ''}" onclick="fv.hel=false;fvRita()">Del av dag</button>
+        ${fv.hel ? '' : `<input id="fv-tim" type="number" inputmode="decimal" min="0.25" max="12" step="0.25" placeholder="timmar" value="${uiEsc(fv.tim)}" oninput="fv.tim=this.value;document.querySelector('.fq-save').disabled=!(this.value>0&&${!!(t && n && (!behBarn || fv.barn))})">`}</div>`}
       <button class="fq-save" ${klar ? '' : 'disabled'} onclick="fvSpara()">${!t ? 'Välj typ av frånvaro' : behBarn && !fv.barn ? 'Välj barn' : !n ? 'Välj dag eller dagar' : `Spara ${uiEsc(absStr)} · ${n} ${n === 1 ? 'dag' : 'dagar'}`}</button>
     </div>`;
   };
+  // ---------- "Vad var det?" – dagar från Quinyx som saknar typ, en i taget ----------
+  let typa = null;
+  window.fvTypa = function (dagar) {
+    typa = { d: dagar.slice().sort((x, y) => uiDatum(x) - uiDatum(y)), i: 0, n: 0 };
+    let el = $('fv-typa');
+    if (!el) { el = document.createElement('div'); el.id = 'fv-typa'; el.className = 'fx-sheet'; document.body.appendChild(el);
+      el.addEventListener('click', e => { if (e.target === el) return stangTypa(); const b = e.target.closest('[data-v]'); if (b) valjTypa(b.dataset.v); }); }
+    ritaTypa(); requestAnimationFrame(() => el.classList.add('open'));
+  };
+  function stangTypa() { const el = $('fv-typa'); if (el) el.classList.remove('open'); if (viewMode === 'absence') renderAbsence(); }
+  function ritaTypa() {
+    const k = typa.d[typa.i], d = uiDatum(k), del = quinyxDel(k), DG = ['Söndag', 'Måndag', 'Tisdag', 'Onsdag', 'Torsdag', 'Fredag', 'Lördag'];
+    const val = [['Sjuk', 'Sjuk', 'sjuk'], ['VAB Belma', 'VAB Belma', 'vab'], ['VAB Wilma', 'VAB Wilma', 'vab'], ['Föräldraledig Belma', 'FL Belma', 'fl'], ['Föräldraledig Wilma', 'FL Wilma', 'fl'], ['Tjänstledig', 'Tjänstledig', 'tl']]
+      .concat([del ? ['Sen/tidig', 'Sen eller gick tidigt', 'sen'] : ['Semester', 'Semester', 'sem']]);
+    $('fv-typa').innerHTML = `<div class="fx-panel ft"><div class="fx-grab"></div>
+      <div class="ft-hd"><b>Vad var det?</b>${typa.d.length > 1 ? `<span>${typa.i + 1} av ${typa.d.length}</span>` : ''}</div>
+      <div class="ft-dag"><b>${DG[d.getDay()]} ${d.getDate()} ${UI_MAN[d.getMonth()]}</b>
+        ${del ? `<div class="ft-rad"><span>Borta</span><b>${fkTid(del.borta)}</b><small>${del.perioder.map(x => x.start + '–' + x.end).join(' och ')}</small></div><div class="ft-rad"><span>Jobbat</span><b>${fkTid(del.jobbat)}</b><small>${del.start}–${del.end}</small></div>`
+          : `<div class="ft-rad"><span>Borta</span><b>Hela dagen</b></div>`}</div>
+      <div class="ft-val">${val.map(v => `<button type="button" class="f-${v[2]}" data-v="${v[0]}">${ic(TYP[v[2]].i)}<span>${v[1]}</span></button>`).join('')}</div>
+      <div class="ft-fot"><button type="button" data-v="_sjalv">Ange tid själv</button><button type="button" data-v="_hoppa">${typa.i < typa.d.length - 1 ? 'Hoppa över' : 'Stäng'}</button></div></div>`;
+  }
+  function valjTypa(v) {
+    const k = typa.d[typa.i];
+    if (v === '_sjalv') { stangTypa(); setTimeout(() => fvStart([k], true), 200); return; }
+    if (v !== '_hoppa') { const bas = v.split(' ')[0]; pushMatrixSync(k, { abs: v, st: bas === 'Sjuk' || bas === 'Semester' ? bas : 'Arbete', abs_hours: null, raw: '' }); typa.n++; try { navigator.vibrate && navigator.vibrate(10); } catch (e) {} }
+    if (++typa.i < typa.d.length) return ritaTypa();
+    if (typa.n) showToast('✓', typa.n === 1 ? 'Sparat' : `${typa.n} dagar sparade`, 1800);
+    stangTypa(); try { if ($('fk') && $('sheet-month').classList.contains('is-open')) renderCal(viewDate.getFullYear(), viewDate.getMonth() + 1); } catch (e) {}
+  }
   Object.assign(window, { fvStart, fvValjTyp, fvValjBarn, fvRita });
 
   // ---------- modaler som inte ska scrolla: anpassa tills allt får plats ----------

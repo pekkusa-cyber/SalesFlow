@@ -14,7 +14,7 @@
   const kk = n => (Math.round(n / 100) / 10).toLocaleString('sv-SE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + 'k';
   const MAN = ['januari', 'februari', 'mars', 'april', 'maj', 'juni', 'juli', 'augusti', 'september', 'oktober', 'november', 'december'];
   const DAG = ['Söndag', 'Måndag', 'Tisdag', 'Onsdag', 'Torsdag', 'Fredag', 'Lördag'];
-  const AB = { vab: ['child_care', 'VAB'], fl: ['stroller', 'FL'], sjuk: ['sick', 'Sjuk'], sem: ['beach_access', 'Sem'], tl: ['work_off', 'TL'], atg: ['error', 'Typ?'] };
+  const AB = { vab: ['child_care', 'VAB'], fl: ['stroller', 'FL'], sjuk: ['sick', 'Sjuk'], sem: ['beach_access', 'Sem'], tl: ['work_off', 'TL'], sen: ['schedule', 'Sen/tidig'], atg: ['error', 'Typ?'] };
   const typ = abs => { if (!abs || abs === 'Ledig') return null; try { const t = fvTyp(abs); return t ? t.c : 'tl'; } catch (e) { return 'tl'; } };
   const keyOf = d => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
   const dateOf = k => { const p = k.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); };
@@ -29,7 +29,7 @@
     const dim = new Date(y, m, 0).getDate();
     // summering
     let salt = 0, fr = 0, kvar = 0;
-    for (let d = 1; d <= dim; d++) { const k = `${y}-${m}-${d}`, o = db.d[k] || {}, q = db.q[k] || {}; salt += o.s || 0; if (o.abs && o.abs !== 'Ledig') fr++; if (q.start && new Date(y, m - 1, d) >= realToday && !o.abs) kvar++; }
+    for (let d = 1; d <= dim; d++) { const k = `${y}-${m}-${d}`, o = db.d[k] || {}, q = db.q[k] || {}; salt += o.s || 0; if (o.abs && o.abs !== 'Ledig' && isWholeDayAbsence(k)) fr++; if (q.start && new Date(y, m - 1, d) >= realToday && !o.abs) kvar++; }
     const mal = getBudgetForMonth(y, m), r = getMonthlyBonusReliefRatio(y, m);
     // rutnät: från måndagen före den 1:a, 6 veckor
     const forsta = new Date(y, m - 1, 1), start = new Date(forsta); start.setDate(1 - ((forsta.getDay() + 6) % 7));
@@ -123,16 +123,24 @@
     let el = $('fk-dag');
     if (!el) { el = document.createElement('div'); el.id = 'fk-dag'; el.className = 'fx-sheet'; document.body.appendChild(el); el.addEventListener('click', e => { if (e.target === el) stang(); }); }
     const d = dateOf(k), o = db.d[k] || {}, p = uiPass(k), v = malVy(k), t = typ(o.abs);
-    const info = t ? `${o.abs}${o.abs_hours ? ' · ' + String(o.abs_hours).replace('.', ',') + ' h' : ''}` : p ? `Pass ${p.start}–${p.slut}${v.bas > 0 ? ' · mål ' + kr(v.bas) : ''}` : (o.st === 'Ledig' || o.abs === 'Ledig') ? 'Ledig' : 'Inget pass i schemat';
+    const del = window.quinyxDel ? quinyxDel(k) : null, delv = t && !isWholeDayAbsence(k);
+    const tider = del ? del.perioder.map(x => `${x.start}–${x.end}`).join(' och ') : '';
+    const info = t === 'atg' ? (del ? `Borta ${tider} · välj typ` : 'Borta hela dagen · välj typ')
+      : t ? `${o.abs}${delv ? (tider ? ' · borta ' + tider : ' · del av dag') : ' · hela dagen'}` : p ? `Pass ${p.start}–${p.slut}${v.bas > 0 ? ' · mål ' + kr(v.bas) : ''}` : (o.st === 'Ledig' || o.abs === 'Ledig') ? 'Ledig' : 'Inget pass i schemat';
     const pct = v.bas > 0 ? Math.min(100, v.salt / v.bas * 100) : 0;
     const pill = t ? `<span class="fx-pill am">${AB[t][1] === 'Typ?' ? 'Saknar typ' : AB[t][1]}</span>` : v.bas > 0 ? `<span class="fx-pill ${v.salt >= v.bas ? 'ok' : 'ac'}">${v.salt >= v.bas ? 'Klart' : Math.round(pct) + ' %'}</span>` : '';
     el.innerHTML = `<div class="fx-panel fk-panel"><div class="fx-grab"></div>
       <div class="fk-dh"><div><b>${DAG[d.getDay()]} ${d.getDate()} ${MAN[d.getMonth()]}</b><small>${uiEsc(info)}</small></div>${pill}</div>
-      ${t && window.fkUnderlag && fkUnderlag(k) ? (() => { const u = fkUnderlag(k); return `<div class="fk-fkb">
+      ${t && delv ? (() => { const u = fkUnderlag(k), plan = del ? del.plan : u ? u.plan : dayHours(k), borta = +o.abs_hours || 0, pr = Math.round(Math.min(100, borta / Math.max(plan, borta) * 100)); return `<div class="fk-fkb">
+        <div><span>Jobbat</span><b>${fkTid(Math.max(0, plan - borta))}</b>${del ? `<small>${uiEsc(del.start)}–${uiEsc(del.end)}</small>` : ''}</div>
+        <div><span>Borta</span><b>${fkTid(borta)}</b><small>av ${fkTid(plan)}</small></div>
+        <div class="fkn"><span>${u && u.fkTyp ? 'Sök hos FK' : 'Andel'}</span><b>${u && u.fkTyp ? (u.fk ? u.fk + ' %' : 'ingen') : pr + ' %'}</b>${u && u.fkTyp && !u.fk ? '<small>under 25 %</small>' : ''}</div>
+      </div>`; })() : t && window.fkUnderlag && fkUnderlag(k) ? (() => { const u = fkUnderlag(k); return `<div class="fk-fkb">
         <div><span>Skulle jobba</span><b>${fkTid(u.plan)}</b>${u.uppskattad ? '<small>ungefär, schemat saknas</small>' : ''}</div>
         <div><span>Borta</span><b>${fkTid(u.borta)}</b><small>${Math.round(u.andel)} % av dagen</small></div>
         <div class="fkn"><span>${u.fkTyp ? 'Sök hos FK' : 'Andel'}</span><b>${u.fkTyp ? (u.fk ? u.fk + ' %' : 'ingen') : Math.round(u.andel) + ' %'}</b>${u.fkTyp && !u.fk ? '<small>under 25 %</small>' : ''}</div>
       </div>`; })() : ''}
+      ${t === 'atg' ? `<button class="fk-valj" data-a="valj">${ic('touch_app')}Välj typ av frånvaro</button>` : ''}
       <div class="fk-amt"><b>${kr(v.salt)}</b><em>kr</em></div>
       ${v.bas > 0 ? `<div class="fx-track fk-tr"><i class="fx-fill${v.salt >= v.bas ? ' ok' : ''}" style="width:${pct}%"></i></div>` : ''}
       ${p && !t && !extraPassArDet(k) && window.extraTipAr && extraTipAr(k) ? `<div class="fk-tip"><span>${ic('fiber_new')}Passet tillkom i schemat i efterhand</span><button data-a="inteextra">Inte extra</button></div>` : ''}
@@ -150,7 +158,8 @@
       if (a === 'inteextra') { extraTipInte(k); showToast('✓', 'Okej, inte extra', 1400); oppnaDag(k); omrita(); return; }
       if (a === 'extra') { const nu = extraPassVaxla(k); if (nu && window.extraTipRensa) extraTipRensa(k); if (nu === null) { showToast('⚠️', 'Lönedatan är inte laddad än. Öppna Lön och försök igen.', 2600); return; } showToast('✓', nu ? 'Markerat som extrapass' : 'Extrapass borttaget', 1600); oppnaDag(k); omrita(); return; }
       stang();
-      if (a === 'salj') { activeK = k; setTimeout(() => window.fxReg && window.fxReg('salj'), 150); }
+      if (a === 'valj') { setTimeout(() => fvTypa([k]), 150); }
+      else if (a === 'salj') { activeK = k; setTimeout(() => window.fxReg && window.fxReg('salj'), 150); }
       else if (a === 'franv') { setTimeout(() => fvStart(t ? franvPeriod(k) : [k]), 150); }
       else if (a === 'ta') { franvPeriod(k).length > 1 && t ? pushMatrixSync(k, { abs: null, st: 'Arbete', abs_hours: null }) : pushMatrixSync(k, { abs: null, st: 'Arbete', abs_hours: null }); }
       else if (a === 'ledig') { const ar = o.st === 'Ledig' || o.abs === 'Ledig'; pushMatrixSync(k, ar ? { abs: null, st: 'Arbete' } : { abs: 'Ledig', st: 'Ledig' }); }

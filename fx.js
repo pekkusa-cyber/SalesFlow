@@ -289,12 +289,13 @@
   }
   const stangn = (k, q) => { if (!q || !q.end) return false; const dw = dateOf(k).getDay(), e = String(q.end).slice(0, 5); return (dw === 0 || dw === 6) ? e === '16:30' : e === '19:30'; };
   const andrad = (k, q) => { if (!q || !q.end || stangn(k, q)) return false; const nrm = normSlut(dateOf(k).getDay()); return !!nrm && String(q.end).slice(0, 5) !== nrm; };
-  const ABL = { vab: ['child_care', 'VAB'], fl: ['stroller', 'FL'], sjuk: ['sick', 'Sjuk'], sem: ['beach_access', 'Sem'], tl: ['work_off', 'TL'], atg: ['error', 'Typ?'] };
+  const ABL = { vab: ['child_care', 'VAB'], fl: ['stroller', 'FL'], sjuk: ['sick', 'Sjuk'], sem: ['beach_access', 'Sem'], tl: ['work_off', 'TL'], sen: ['schedule', 'Sen/tidig'], atg: ['error', 'Typ?'] };
   function dagInfo(k, full) {
     const o = db.d[k] || {}, q = db.q[k] || {}, s = o.s || 0, mal = dayTarget(k), d = dateOf(k);
     const idag = d.getTime() === realToday.getTime();
     let cls = '', st = '';
-    if (o.abs && o.abs !== 'Ledig') {
+    const del = !!o.abs && o.abs !== 'Ledig' && !isWholeDayAbsence(k);   // borta en del av dagen: dagen visas som arbetsdag
+    if (o.abs && o.abs !== 'Ledig' && !del) {
       let c = 'tl'; try { const t = fvTyp(o.abs); c = t ? t.c : 'tl'; } catch (e) {}
       const L = ABL[c] || ['event_busy', 'Frånv.'];
       const barn = o.abs.includes(' ') && (c === 'vab' || c === 'fl') ? o.abs.split(' ').slice(1).join(' ') : '';
@@ -305,6 +306,8 @@
       st = `<b>${kk(s)}</b>${full && idag && !ok ? '<small>pågår</small>' : ''}${mal > 0 ? `<i class="bar"><em style="width:${Math.min(100, s / mal * 100).toFixed(0)}%"></em></i>` : ''}`;
     } else if (o.st === 'Ledig' || o.abs === 'Ledig' || !q.start) { cls = 'off'; st = '<span>Ledig</span>'; }
     else { cls = d < realToday ? 'plan past' : 'plan'; st = `<span>${String(q.start).slice(0, 5)}</span>${q.end ? `<small>${String(q.end).slice(0, 5)}</small>` : ''}`; }
+    if (del) { let c = 'tl'; try { c = fvTyp(o.abs).c; } catch (e) {}
+      cls += ' delv'; st += `<small class="dl dl-${c}">${c === 'atg' ? 'Typ?' : `${c === 'sen' ? '−' : (ABL[c] || ['', 'Borta'])[1]}${c === 'sen' ? '' : ' '}${(Math.round(o.abs_hours * 10) / 10).toLocaleString('sv-SE')} h`}</small>`; }
     if (q.start && !(o.abs && o.abs !== 'Ledig')) { if (stangn(k, q)) cls += ' key'; if (andrad(k, q)) cls += ' chg'; }
     return { cls, st };
   }
@@ -442,7 +445,9 @@
   }, true);
 
   function idag(k, m) {
-    const v = malVy(k), o = db.d[k] || {}, p = uiPass(k), tid = uiTidKvar(k), d = dateOf(k);
+    const v = malVy(k), o0 = db.d[k] || {}, p = uiPass(k), tid = uiTidKvar(k), d = dateOf(k);
+    // borta bara en del av dagen: du jobbar och säljer, så dagen visas som vanligt
+    const o = o0.abs && o0.abs !== 'Ledig' && p && !isWholeDayAbsence(k) ? Object.assign({}, o0, { abs: null }) : o0;
     const arIdag = d.getTime() === realToday.getTime();
     const mal = v.bas > 0, kvar = Math.max(0, v.bas - v.salt);
     const fs = mal ? v.salt / v.bas : 0, klar = mal && v.salt >= v.bas;
